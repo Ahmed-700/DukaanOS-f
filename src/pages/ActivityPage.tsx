@@ -11,7 +11,7 @@ import type { TeamMember } from '../types/api';
 import type { ActivityItem } from '../types/database';
 import { ActivityRow } from './DashboardPage';
 
-type Kind = 'all' | 'sale' | 'payment' | 'credit' | 'refund' | 'expense';
+type Kind = 'all' | 'sale' | 'payment' | 'credit' | 'refund' | 'expense' | 'purchase' | 'supplier_payment';
 
 export default function ActivityPage() {
   const [kind, setKind] = useState<Kind>('all');
@@ -61,6 +61,12 @@ export default function ActivityPage() {
             { value: 'credit', label: 'Khata' },
             { value: 'refund', label: 'Refunds' },
             { value: 'expense', label: 'Expenses' },
+            ...(seeAll
+              ? [
+                  { value: 'purchase' as const, label: 'Purchases' },
+                  { value: 'supplier_payment' as const, label: 'Supplier payments' },
+                ]
+              : []),
           ]}
         />
         {seeAll && people.length > 1 && (

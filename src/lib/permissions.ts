@@ -15,6 +15,7 @@ export type Permission =
   | 'expenses.bank'
   | 'expenses.view_all'
   | 'bills.view'
+  | 'purchases.manage'
   | 'proofs.review'
   | 'closing.manage'
   | 'dashboard.full'

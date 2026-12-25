@@ -99,6 +99,7 @@ export default function DayClosePage() {
               <Row label="Khata collected (cash)" value={`+${formatMoney(f.cash_payments_in)}`} tone="cash" />
               <Row label="Expenses paid" value={`−${formatMoney(f.cash_expenses)}`} tone="rose" />
               {toMinor(f.cash_refunds) > 0 && <Row label="Cash refunds" value={`−${formatMoney(f.cash_refunds)}`} tone="rose" />}
+              {toMinor(f.cash_supplier_payments ?? '0') > 0 && <Row label="Paid to suppliers (cash)" value={`−${formatMoney(f.cash_supplier_payments!)}`} tone="rose" />}
               <div className="mt-1 border-t border-line pt-1.5">
                 <Row label="Expected cash" value={formatMoney(f.expected_cash)} strong />
               </div>

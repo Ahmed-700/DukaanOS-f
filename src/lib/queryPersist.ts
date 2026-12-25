@@ -11,7 +11,7 @@ import { db } from '../db/indexedDb';
  * - Allowlist only: no images, setup links, public pages, or PIN-gated cost prices.
  */
 const KEY = 'rq-cache';
-const PERSISTED = new Set(['me', 'dashboard', 'products', 'customers', 'customer', 'activity', 'expenses', 'team', 'proofs', 'closing', 'shifts']);
+const PERSISTED = new Set(['me', 'dashboard', 'products', 'customers', 'customer', 'activity', 'expenses', 'team', 'proofs', 'closing', 'shifts', 'suppliers', 'supplier', 'purchases']);
 
 export const queryPersister = createAsyncStoragePersister({
   key: KEY,

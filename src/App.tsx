@@ -24,6 +24,10 @@ const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const PublicRecordPage = lazy(() => import('./pages/PublicRecordPage'));
 const TeamPage = lazy(pages.team);
+const ImportProductsPage = lazy(pages.importProducts);
+const SuppliersPage = lazy(pages.suppliers);
+const SupplierLedgerPage = lazy(pages.supplier);
+const NewPurchasePage = lazy(pages.newPurchase);
 const SetPasswordPage = lazy(() => import('./pages/SetPasswordPage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const PrivacyPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPage })));
@@ -65,6 +69,15 @@ const router = createBrowserRouter([
           { path: 'khata', element: <KhataListPage /> },
           { path: 'khata/:id', element: <CustomerLedgerPage /> },
           { path: 'stock', element: <StockPage /> },
+          { element: <ProtectedRoute perm="stock.manage" />, children: [{ path: 'stock/import', element: <ImportProductsPage /> }] },
+          {
+            element: <ProtectedRoute perm="purchases.manage" />,
+            children: [
+              { path: 'more/suppliers', element: <SuppliersPage /> },
+              { path: 'more/suppliers/:id', element: <SupplierLedgerPage /> },
+              { path: 'more/purchases/new', element: <NewPurchasePage /> },
+            ],
+          },
           { path: 'more', element: <MorePage /> },
           { element: <ProtectedRoute perm="closing.manage" />, children: [{ path: 'more/close-day', element: <DayClosePage /> }] },
           { element: <ProtectedRoute perm="team.manage" />, children: [{ path: 'more/team', element: <TeamPage /> }] },

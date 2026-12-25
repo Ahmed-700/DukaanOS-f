@@ -42,7 +42,7 @@ export default function DashboardPage() {
   const t = data.today;
   const khata = data.khata;
   const cashIn = toMinor(t.cash_sales) + toMinor(t.cash_payments_in);
-  const cashOut = toMinor(t.cash_expenses) + toMinor(t.cash_refunds);
+  const cashOut = toMinor(t.cash_expenses) + toMinor(t.cash_refunds) + toMinor(t.cash_supplier_payments ?? '0');
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_360px] md:gap-6">
@@ -209,8 +209,9 @@ function AlertRow({
 export function ActivityRow({ a, trailing }: { a: ActivityItem; trailing?: React.ReactNode }) {
   const isIn = a.kind === 'sale' || a.kind === 'payment';
   const isCredit = a.kind === 'credit' || (a.kind === 'sale' && a.method === 'credit');
-  const color = a.kind === 'expense' || a.kind === 'refund' || isCredit ? 'text-rose dark:text-rose-accent' : 'text-cash dark:text-cash-accent';
-  const Icon = a.kind === 'expense' ? ArrowUpRight : a.kind === 'refund' ? ReceiptText : ArrowDownLeft;
+  const isOut = a.kind === 'expense' || a.kind === 'refund' || a.kind === 'purchase' || a.kind === 'supplier_payment';
+  const color = isOut || isCredit ? 'text-rose dark:text-rose-accent' : 'text-cash dark:text-cash-accent';
+  const Icon = a.kind === 'expense' || a.kind === 'supplier_payment' || a.kind === 'purchase' ? ArrowUpRight : a.kind === 'refund' ? ReceiptText : ArrowDownLeft;
   const method = a.method === 'credit' ? 'Khata' : a.method === 'bank' ? 'Bank' : a.method === 'split' ? 'Split' : 'Cash';
   const body = (
     <>

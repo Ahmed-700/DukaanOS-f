@@ -1,4 +1,4 @@
-import { BellRing, ChevronRight, ClipboardList, Lock, LogOut, ReceiptText, Settings, Users, Wallet } from 'lucide-react';
+import { BellRing, ChevronRight, ClipboardList, Lock, LogOut, ReceiptText, Settings, Truck, Users, Wallet } from 'lucide-react';
 import { useShop } from '../hooks/useShopData';
 import { Link, useSearchParams } from 'react-router';
 import { useElevation } from '../components/auth/PinLockModal';
@@ -29,6 +29,13 @@ export default function MorePage() {
           <span className="flex-1 font-semibold">{can('expenses.view_all') ? 'Expenses & supplier bills' : 'My expenses'}</span>
           <ChevronRight className="size-4 text-ink-muted" />
         </Link>
+        {can('purchases.manage') && (
+          <Link to="/more/suppliers" className={item}>
+            <Truck className="size-5 text-amber" />
+            <span className="flex-1 font-semibold">Suppliers &amp; purchases</span>
+            <ChevronRight className="size-4 text-ink-muted" />
+          </Link>
+        )}
         <button type="button" className={item} onClick={() => setParams({ review: 'proofs' })}>
           <BellRing className="size-5 text-cash" />
           <span className="flex-1 font-semibold">{can('proofs.review') ? 'Payment approvals' : 'Pending payments'}</span>

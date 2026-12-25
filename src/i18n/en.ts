@@ -12,6 +12,7 @@ export const en = {
   'nav.pos': 'Fast Counter POS',
   'nav.khataLedger': 'Khata Ledger',
   'nav.expenses': 'Expenses & Bills',
+  'nav.suppliers': 'Suppliers',
   'nav.closeDay': '60s Day Close',
   'nav.activity': 'Activity',
   'nav.team': 'Team',

@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Eye, EyeOff, Package, PackagePlus, Search, SlidersHorizontal } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Eye, EyeOff, FileUp, Package, PackagePlus, ScanBarcode, Search, SlidersHorizontal } from 'lucide-react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { BarcodeScannerSheet } from '../components/scan/BarcodeScannerSheet';
 import { z } from 'zod';
 import { useElevation } from '../components/auth/PinLockModal';
 import { StockBadge } from '../components/pos/ProductQuickCard';
@@ -31,7 +32,38 @@ export default function StockPage() {
   const dq = useDeferredValue(q);
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<Product | 'new' | null>(params.get('new') ? 'new' : null);
+  // From the counter's "Add item" on an unknown scan: open a new item with that barcode.
+  const [newBarcode, setNewBarcode] = useState(params.get('barcode') ?? '');
   const [adjusting, setAdjusting] = useState<Product | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    if (params.get('new') || params.get('barcode')) {
+      params.delete('new');
+      params.delete('barcode');
+      setParams(params, { replace: true });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Scan to find an item; an unknown code offers to create it. */
+  const onScan = useCallback(
+    (code: string) => {
+      const hit = base.data?.find((p) => p.barcode?.toLowerCase() === code.toLowerCase());
+      if (hit) {
+        setQ(code);
+        if (manage) setAdjusting(hit);
+      } else if (manage) {
+        setNewBarcode(code);
+        setEditing('new');
+      } else {
+        toast.error(`No item has barcode ${code}`);
+      }
+      return false;
+    },
+    [base.data, manage, toast],
+  );
+  const closeScan = useCallback(() => setScanOpen(false), []);
 
   // Cost visibility dies with the 5-minute elevation token (or on idle/background).
   useEffect(() => {
@@ -87,12 +119,17 @@ export default function StockPage() {
         action={
           manage ? (
             <div className="flex gap-2">
+              <Link to="/stock/import">
+                <Button variant="secondary" icon={<FileUp className="size-4" />} aria-label="Import items">
+                  <span className="hidden sm:inline">Import</span>
+                </Button>
+              </Link>
               {can('cost.view') && (
                 <Button variant="secondary" icon={showCost ? <EyeOff className="size-4" /> : <Eye className="size-4" />} onClick={() => void toggleCost()}>
                   <span className="hidden sm:inline">{showCost ? 'Hide cost' : 'Show cost'}</span>
                 </Button>
               )}
-              <Button icon={<PackagePlus className="size-5" />} onClick={() => setEditing('new')}>
+              <Button icon={<PackagePlus className="size-5" />} onClick={() => { setNewBarcode(''); setEditing('new'); }}>
                 <span className="hidden sm:inline">Add item</span>
               </Button>
             </div>
@@ -100,9 +137,12 @@ export default function StockPage() {
         }
       />
       <div className="mb-3 space-y-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
-          <Input type="search" placeholder="Search item, barcode, category" className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search stock" />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+            <Input type="search" placeholder="Search item, barcode, category" className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search stock" />
+          </div>
+          <Button variant="tint" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} aria-label="Scan barcode" />
         </div>
         <FilterPills
           label="Stock filters"
@@ -124,7 +164,18 @@ export default function StockPage() {
             icon={<Package className="size-6" />}
             title={base.data?.length ? 'Nothing matches' : 'No items yet'}
             body={base.data?.length ? undefined : 'Add your fast-moving items so billing is one tap.'}
-            action={!base.data?.length ? <Button onClick={() => setEditing('new')}>Add first item</Button> : undefined}
+            action={
+              !base.data?.length && manage ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button onClick={() => setEditing('new')}>Add first item</Button>
+                  <Link to="/stock/import">
+                    <Button variant="secondary" icon={<FileUp className="size-4" />}>
+                      Import a list
+                    </Button>
+                  </Link>
+                </div>
+              ) : undefined
+            }
           />
         </Card>
       ) : (
@@ -158,7 +209,8 @@ export default function StockPage() {
         </ul>
       )}
 
-      <ProductSheet product={editing} costVisible={showCost} onClose={() => setEditing(null)} />
+      <ProductSheet product={editing} costVisible={showCost} initialBarcode={newBarcode} onClose={() => setEditing(null)} />
+      <BarcodeScannerSheet open={scanOpen} onClose={closeScan} onDetect={onScan} title="Find item by barcode" />
       <AdjustStockSheet product={adjusting} onClose={() => setAdjusting(null)} />
     </div>
   );
@@ -175,7 +227,19 @@ const ProductSchema = z.object({
   unit: z.string().trim().min(1).max(12),
 });
 
-function ProductSheet({ product, costVisible, onClose }: { product: Product | 'new' | null; costVisible: boolean; onClose: () => void }) {
+function ProductSheet({
+  product,
+  costVisible,
+  initialBarcode = '',
+  onClose,
+}: {
+  product: Product | 'new' | null;
+  costVisible: boolean;
+  initialBarcode?: string;
+  onClose: () => void;
+}) {
+  const [scanOpen, setScanOpen] = useState(false);
+  const closeScan = useCallback(() => setScanOpen(false), []);
   const qc = useQueryClient();
   const toast = useToast();
   const isNew = product === 'new';
@@ -194,7 +258,7 @@ function ProductSheet({ product, costVisible, onClose }: { product: Product | 'n
       stock_qty: p ? String(Number(p.stock_qty)) : '',
       low_stock_threshold: p ? String(Number(p.low_stock_threshold)) : '5',
       category: p?.category ?? '',
-      barcode: p?.barcode ?? '',
+      barcode: p?.barcode ?? (isNew ? initialBarcode : ''),
       unit: p?.unit ?? 'pc',
     });
   }, [product]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -300,11 +364,23 @@ function ProductSheet({ product, costVisible, onClose }: { product: Product | 'n
             <Input id="p-cat" value={form.category} onChange={set('category')} placeholder="Dairy" />
           </Field>
           <Field label="Barcode" hint="Optional" error={errors?.barcode} htmlFor="p-bar">
-            <Input id="p-bar" mono value={form.barcode} onChange={set('barcode')} invalid={!!errors?.barcode} />
+            <div className="flex gap-1.5">
+              <Input id="p-bar" mono value={form.barcode} onChange={set('barcode')} invalid={!!errors?.barcode} />
+              <Button type="button" variant="tint" aria-label="Scan barcode" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} />
+            </div>
           </Field>
         </div>
         <button type="submit" className="hidden" />
       </form>
+      <BarcodeScannerSheet
+        open={scanOpen}
+        onClose={closeScan}
+        title="Scan this item’s barcode"
+        onDetect={(code) => {
+          setForm((f) => ({ ...f, barcode: code }));
+          return false;
+        }}
+      />
     </BottomSheet>
   );
 }

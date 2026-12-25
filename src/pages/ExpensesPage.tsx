@@ -252,7 +252,7 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function BillViewer({ billId, onClose }: { billId: string | null; onClose: () => void }) {
+export function BillViewer({ billId, onClose }: { billId: string | null; onClose: () => void }) {
   const q = useQuery({ queryKey: ['bill-image', billId], enabled: !!billId, queryFn: () => api<{ url: string }>(`/bills/${billId}/image`) });
   return (
     <BottomSheet open={!!billId} onClose={onClose} title="Supplier bill" size="lg">

@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Calculator, PackagePlus, Search } from 'lucide-react';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Calculator, PackagePlus, ScanBarcode, Search } from 'lucide-react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { BarcodeScannerSheet } from '../components/scan/BarcodeScannerSheet';
+import { useToast } from '../components/ui/Toast';
 import { CustomerPicker } from '../components/khata/CustomerPicker';
 import { CartBottomSheet, CartPanel, type PayMethod } from '../components/pos/CartBottomSheet';
 import { ProductQuickCard } from '../components/pos/ProductQuickCard';
@@ -22,8 +24,11 @@ import { uuid } from '../lib/validators';
 import type { Customer } from '../types/database';
 
 export default function PosSalePage() {
-  const { shop } = useShop();
+  const { shop, can } = useShop();
   const qc = useQueryClient();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [scanOpen, setScanOpen] = useState(false);
   const guard = useLedgerGuards();
   const cart = useCart();
   const { data: products, isLoading } = useProducts();
@@ -69,6 +74,24 @@ export default function PosSalePage() {
       setQ('');
     }
   };
+
+  /** Camera scan: each code adds one of that item; the scanner stays open for the next. */
+  const onScan = useCallback(
+    (code: string) => {
+      const hit = products?.find((p) => p.barcode?.toLowerCase() === code.toLowerCase());
+      if (hit) {
+        cart.addProduct(hit, toMinor(hit.sale_price));
+        toast.success(`${hit.name} added`);
+      } else if (can('stock.manage')) {
+        toast.info(`No item has barcode ${code}`, { label: 'Add item', onClick: () => navigate(`/stock?new=1&barcode=${encodeURIComponent(code)}`) });
+      } else {
+        toast.error(`No item has barcode ${code}. Ask the owner to add it.`);
+      }
+      return true;
+    },
+    [products, cart, toast, can, navigate],
+  );
+  const closeScan = useCallback(() => setScanOpen(false), []);
 
   const commit = async (method: PayMethod, split?: SplitResult, customerOverride?: Customer | null) => {
     const customer = customerOverride !== undefined ? customerOverride : cart.customer;
@@ -166,6 +189,9 @@ export default function PosSalePage() {
               aria-label="Search products"
             />
           </div>
+          <Button variant="tint" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} aria-label="Scan barcode">
+            <span className="hidden sm:inline">Scan</span>
+          </Button>
           <Button variant="tint" icon={<Calculator className="size-5" />} onClick={() => setCustomOpen(true)} aria-label="Custom item">
             <span className="hidden sm:inline">Custom item</span>
           </Button>
@@ -239,6 +265,7 @@ export default function PosSalePage() {
         }}
         onConfirm={(r) => void commit('split', r)}
       />
+      <BarcodeScannerSheet open={scanOpen} onClose={closeScan} onDetect={onScan} title="Scan items" hint="Each scan adds one. Keep scanning, then close." />
       <CustomItemSheet open={customOpen} onClose={() => setCustomOpen(false)} onAdd={(n, p, qy) => cart.addCustom(n, p, qy)} />
       <ReceiptSuccessSheet
         receipt={receipt}

@@ -14,6 +14,10 @@ export const pages = {
   more: () => import('../pages/MorePage'),
   activity: () => import('../pages/ActivityPage'),
   team: () => import('../pages/TeamPage'),
+  importProducts: () => import('../pages/ImportProductsPage'),
+  suppliers: () => import('../pages/SuppliersPage'),
+  supplier: () => import('../pages/SupplierLedgerPage'),
+  newPurchase: () => import('../pages/NewPurchasePage'),
 } as const;
 
 const PATHS: Record<string, keyof typeof pages> = {
@@ -27,13 +31,16 @@ const PATHS: Record<string, keyof typeof pages> = {
   '/more/settings': 'settings',
   '/more/activity': 'activity',
   '/more/team': 'team',
+  '/stock/import': 'importProducts',
+  '/more/suppliers': 'suppliers',
+  '/more/purchases/new': 'newPurchase',
 };
 
 const started = new Set<string>();
 
 /** Start loading the page for a path (no-op if already loading or unknown). */
 export function prefetchRoute(path: string) {
-  const key = path.startsWith('/khata/') ? 'customer' : PATHS[path];
+  const key = path.startsWith('/khata/') ? 'customer' : path.startsWith('/more/suppliers/') ? 'supplier' : PATHS[path];
   if (!key || started.has(key)) return;
   started.add(key);
   pages[key]().catch(() => started.delete(key));

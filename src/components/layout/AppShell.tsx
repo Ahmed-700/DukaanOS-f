@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { BookOpen, ClipboardList, Home, Lock, Users, Package, ReceiptText, Settings, ShoppingCart, Store, Wallet } from 'lucide-react';
+import { BookOpen, ClipboardList, Home, Lock, Users, Package, ReceiptText, Settings, ShoppingCart, Store, Truck, Wallet } from 'lucide-react';
 import { Suspense, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { syncStore } from '../../db/syncEngine';
@@ -15,12 +15,13 @@ import { useToast } from '../ui/Toast';
 import { BottomNav } from './BottomNav';
 import { TopHeader } from './TopHeader';
 
-const NAV: Array<{ to: string; label: MessageKey; icon: typeof Home; end?: boolean; perm?: 'closing.manage' | 'team.manage' }> = [
+const NAV: Array<{ to: string; label: MessageKey; icon: typeof Home; end?: boolean; perm?: 'closing.manage' | 'team.manage' | 'purchases.manage' }> = [
   { to: '/', label: 'nav.dashboard', icon: Home, end: true },
   { to: '/sale', label: 'nav.pos', icon: ShoppingCart },
   { to: '/khata', label: 'nav.khataLedger', icon: BookOpen },
   { to: '/stock', label: 'nav.stock', icon: Package },
   { to: '/more/expenses', label: 'nav.expenses', icon: Wallet },
+  { to: '/more/suppliers', label: 'nav.suppliers', icon: Truck, perm: 'purchases.manage' },
   { to: '/more/close-day', label: 'nav.closeDay', icon: ClipboardList, perm: 'closing.manage' },
   { to: '/more/activity', label: 'nav.activity', icon: ReceiptText },
   { to: '/more/team', label: 'nav.team', icon: Users, perm: 'team.manage' },

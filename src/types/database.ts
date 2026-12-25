@@ -124,13 +124,15 @@ export interface DayFigures {
   bank_payments_in: Money;
   cash_expenses: Money;
   cash_refunds: Money;
+  /** Cash paid to suppliers from the drawer (older servers may not send it). */
+  cash_supplier_payments?: Money;
   expected_cash: Money;
   invoice_count: number;
   closing: null | { counted_cash: Money; variance: Money; variance_note: string | null; locked_at: string };
 }
 
 export interface ActivityItem {
-  kind: 'sale' | 'payment' | 'credit' | 'refund' | 'expense';
+  kind: 'sale' | 'payment' | 'credit' | 'refund' | 'expense' | 'purchase' | 'supplier_payment';
   id: string;
   created_at: string;
   amount: Money;

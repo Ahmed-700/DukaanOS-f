@@ -200,3 +200,49 @@ export interface SetupLinkPreview {
   username: string | null;
   expires_at: string;
 }
+
+// ------------------------------------------------------------------ suppliers & purchases
+export interface Supplier {
+  id: string;
+  name: string;
+  phone: string | null;
+  /** > 0: the shop owes this supplier. */
+  current_balance: Money;
+  notes: string | null;
+  is_active: boolean;
+  created_at: string;
+  last_entry_at?: string | null;
+}
+
+export interface SupplierEntry {
+  id: string;
+  entry_type: 'purchase' | 'payment' | 'adjustment';
+  amount: Money;
+  method: 'cash' | 'bank' | null;
+  purchase_id: string | null;
+  bill_number: string | null;
+  note: string | null;
+  balance_after: Money;
+  created_at: string;
+}
+
+export interface PurchaseRow {
+  id: string;
+  supplier_id: string | null;
+  supplier_name: string | null;
+  bill_number: string | null;
+  total: Money;
+  paid_cash: Money;
+  paid_bank: Money;
+  on_credit: Money;
+  note: string | null;
+  created_at: string;
+  item_count?: number;
+  photo_count?: number;
+}
+
+export interface PurchaseDetail {
+  purchase: PurchaseRow;
+  items: Array<{ id: string; product_id: string; name: string; qty: Money; unit_cost: Money; line_total: Money; unit: string }>;
+  bills: Array<{ id: string; size_bytes: number; created_at: string }>;
+}
