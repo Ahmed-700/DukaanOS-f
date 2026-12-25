@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
+import { RouteErrorScreen } from './components/ErrorScreen';
 import { ElevationProvider } from './components/auth/PinLockModal';
 import { FullScreenLoader, ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppShell } from './components/layout/AppShell';
@@ -23,13 +24,22 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const PublicRecordPage = lazy(() => import('./pages/PublicRecordPage'));
 const TeamPage = lazy(() => import('./pages/TeamPage'));
 const SetPasswordPage = lazy(() => import('./pages/SetPasswordPage'));
+const PrivacyPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPage })));
+const TermsPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.TermsPage })));
 
 const withSuspense = (el: React.ReactNode) => <Suspense fallback={<FullScreenLoader />}>{el}</Suspense>;
 
 const router = createBrowserRouter([
+  {
+    // Any crash inside a page shows a friendly screen instead of a blank page.
+    element: <Outlet />,
+    errorElement: <RouteErrorScreen />,
+    children: [
   // Public, token-scoped customer portal: no auth, no app shell.
   { path: '/r/:token', element: withSuspense(<PublicRecordPage />) },
   { path: '/login', element: withSuspense(<LoginPage />) },
+  { path: '/privacy', element: withSuspense(<PrivacyPage />) },
+  { path: '/terms', element: withSuspense(<TermsPage />) },
   { path: '/auth/callback', element: withSuspense(<AuthCallbackPage />) },
   { path: '/auth/reset', element: withSuspense(<ResetPasswordPage />) },
   {
@@ -62,6 +72,8 @@ const router = createBrowserRouter([
           { path: '*', element: <Navigate to="/" replace /> },
         ],
       },
+    ],
+  },
     ],
   },
 ]);

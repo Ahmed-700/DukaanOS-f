@@ -56,6 +56,16 @@ Each folder is its own repo and its own Vercel project. In each project's settin
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable (anon) key |
 | `VITE_API_URL` | server URL, e.g. `https://dukaanos-api.vercel.app` (no trailing slash, no `/api`) |
 
+**Deploys only after tests pass:** both `vercel.json` files turn off Vercel's automatic deploys for `main`. Each repo's GitHub Action (`.github/workflows/ci.yml`) runs the tests and build, then calls a **Vercel Deploy Hook**. One-time setup per project:
+1. In Vercel → project → **Settings → Git → Deploy Hooks**, create a hook named `ci` for branch `main`, and copy the URL.
+2. In GitHub → that repo → **Settings → Secrets and variables → Actions**, add secret `VERCEL_DEPLOY_HOOK` with that URL.
+
+If a test fails you get an email from GitHub, and production keeps the last good version.
+
+**Backups:** see `docs/BACKUPS.md` in the server repo (nightly encrypted database backup and monthly photo backup, kept 30 days).
+
+**Privacy and terms:** set `VITE_LEGAL_NAME`, `VITE_LEGAL_EMAIL` and `VITE_LEGAL_ADDRESS` in the client project to fill in `/privacy` and `/terms`.
+
 **After the first deploy:**
 - **Supabase:** go to Authentication → URL Configuration. Set Site URL to the client URL, and add `<client URL>/auth/callback` and `<client URL>/auth/reset` to Redirect URLs.
 - **Region:** pick the Vercel function region closest to your Supabase region (Project → Settings → Functions).

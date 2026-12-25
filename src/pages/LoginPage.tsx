@@ -1,6 +1,6 @@
 import { ArrowLeft, KeyRound, LogIn, Mail, MailCheck, RefreshCw, Store, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router';
 import { PasswordChecklist, PasswordInput, passwordIsStrong } from '../components/auth/PasswordField';
 import { Button, Card, Field, Input } from '../components/ui/primitives';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
@@ -512,6 +512,17 @@ export default function LoginPage() {
           </Card>
         )}
         <Card className="animate-rise-in md:p-6">{body}</Card>
+        <p className="mt-4 text-center text-xs text-ink-muted">
+          By continuing you agree to the{' '}
+          <Link to="/terms" className="underline">
+            Terms of use
+          </Link>{' '}
+          and{' '}
+          <Link to="/privacy" className="underline">
+            Privacy policy
+          </Link>
+          .
+        </p>
       </main>
     </div>
   );

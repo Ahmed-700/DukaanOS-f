@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { ErrorBoundary } from './components/ErrorScreen';
+import { installGlobalErrorHandlers } from './lib/errorReporting';
 import { ConfirmProvider } from './components/ui/ConfirmDialog';
 import { ToastProvider } from './components/ui/Toast';
 import { startSyncEngine } from './db/syncEngine';
@@ -29,8 +31,11 @@ supabase.auth.onAuthStateChange((event) => {
   if (event === 'SIGNED_IN') startSyncEngine();
 });
 
+installGlobalErrorHandlers();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <ConfirmProvider>
@@ -40,5 +45,6 @@ createRoot(document.getElementById('root')!).render(
         </ConfirmProvider>
       </ToastProvider>
     </QueryClientProvider>
+    </ErrorBoundary>
   </StrictMode>,
 );

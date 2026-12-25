@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Clock, Copy, Hourglass, Landmark, Store, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { PhotoSourcePicker } from '../components/upload/PhotoSourcePicker';
 import { BottomSheet } from '../components/ui/BottomSheet';
 import { NumericKeypadInput } from '../components/ui/NumericKeypadInput';
@@ -116,7 +116,12 @@ export default function PublicRecordPage() {
         />
       )}
 
-      {!canPay && <footer className="py-4 text-center text-xs text-ink-muted">Read-only record · powered by DukaanOS</footer>}
+      <footer className={`py-4 text-center text-xs text-ink-muted ${canPay ? 'pb-28' : ''}`}>
+        Read-only record · powered by DukaanOS ·{' '}
+        <Link to="/privacy" className="underline">
+          Privacy
+        </Link>
+      </footer>
     </div>
   );
 }

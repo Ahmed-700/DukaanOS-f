@@ -42,7 +42,16 @@ export default function SettingsPage() {
         </div>
       </Card>
       <DataSection isOwner={isOwner} />
-      <p className="pb-4 text-center text-xs text-ink-muted">DukaanOS · signed in as {me?.user.email ?? me?.user.phone}</p>
+      <p className="pb-4 text-center text-xs text-ink-muted">
+        DukaanOS · signed in as {me?.user.email ?? (me?.user.username ? `@${me.user.username}` : me?.user.phone)} ·{' '}
+        <Link to="/privacy" className="underline">
+          Privacy
+        </Link>{' '}
+        ·{' '}
+        <Link to="/terms" className="underline">
+          Terms
+        </Link>
+      </p>
     </div>
   );
 }
