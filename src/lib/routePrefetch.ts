@@ -18,6 +18,7 @@ export const pages = {
   suppliers: () => import('../pages/SuppliersPage'),
   supplier: () => import('../pages/SupplierLedgerPage'),
   newPurchase: () => import('../pages/NewPurchasePage'),
+  reports: () => import('../pages/ReportsPage'),
 } as const;
 
 const PATHS: Record<string, keyof typeof pages> = {
@@ -34,6 +35,7 @@ const PATHS: Record<string, keyof typeof pages> = {
   '/stock/import': 'importProducts',
   '/more/suppliers': 'suppliers',
   '/more/purchases/new': 'newPurchase',
+  '/more/reports': 'reports',
 };
 
 const started = new Set<string>();

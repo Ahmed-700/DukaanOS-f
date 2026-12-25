@@ -13,6 +13,7 @@ export const en = {
   'nav.khataLedger': 'Khata Ledger',
   'nav.expenses': 'Expenses & Bills',
   'nav.suppliers': 'Suppliers',
+  'nav.reports': 'Reports',
   'nav.closeDay': '60s Day Close',
   'nav.activity': 'Activity',
   'nav.team': 'Team',

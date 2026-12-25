@@ -1,4 +1,4 @@
-import { BellRing, ChevronRight, ClipboardList, Lock, LogOut, ReceiptText, Settings, Truck, Users, Wallet } from 'lucide-react';
+import { BarChart3, BellRing, ChevronRight, ClipboardList, Lock, LogOut, ReceiptText, Settings, Truck, Users, Wallet } from 'lucide-react';
 import { useShop } from '../hooks/useShopData';
 import { Link, useSearchParams } from 'react-router';
 import { useElevation } from '../components/auth/PinLockModal';
@@ -21,6 +21,13 @@ export default function MorePage() {
           <Link to="/more/close-day" className={item}>
             <ClipboardList className="size-5 text-primary" />
             <span className="flex-1 font-semibold">60s Day Close</span>
+            <ChevronRight className="size-4 text-ink-muted" />
+          </Link>
+        )}
+        {can('dashboard.full') && (
+          <Link to="/more/reports" className={item}>
+            <BarChart3 className="size-5 text-primary" />
+            <span className="flex-1 font-semibold">Reports &amp; profit</span>
             <ChevronRight className="size-4 text-ink-muted" />
           </Link>
         )}

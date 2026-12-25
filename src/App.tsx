@@ -28,6 +28,7 @@ const ImportProductsPage = lazy(pages.importProducts);
 const SuppliersPage = lazy(pages.suppliers);
 const SupplierLedgerPage = lazy(pages.supplier);
 const NewPurchasePage = lazy(pages.newPurchase);
+const ReportsPage = lazy(pages.reports);
 const SetPasswordPage = lazy(() => import('./pages/SetPasswordPage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const PrivacyPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPage })));
@@ -80,6 +81,7 @@ const router = createBrowserRouter([
           },
           { path: 'more', element: <MorePage /> },
           { element: <ProtectedRoute perm="closing.manage" />, children: [{ path: 'more/close-day', element: <DayClosePage /> }] },
+          { element: <ProtectedRoute perm="dashboard.full" />, children: [{ path: 'more/reports', element: <ReportsPage /> }] },
           { element: <ProtectedRoute perm="team.manage" />, children: [{ path: 'more/team', element: <TeamPage /> }] },
           { path: 'more/expenses', element: <ExpensesPage /> },
           { path: 'more/activity', element: <ActivityPage /> },
