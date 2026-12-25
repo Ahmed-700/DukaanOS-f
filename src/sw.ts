@@ -52,6 +52,21 @@ cleanupOutdatedCaches();
 // lives in IndexedDB and is wiped on sign-out).
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denylist: [/^\/api\//] }));
 
+// Urdu font: not precached for everyone; cached on first use for people who choose Urdu.
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || !/\/assets\/noto-nastaliq-[^/]+\.woff2$/.test(url.pathname)) return;
+  event.respondWith(
+    caches.open('urdu-font').then(async (cache) => {
+      const hit = await cache.match(event.request);
+      if (hit) return hit;
+      const res = await fetch(event.request);
+      if (res.ok) void cache.put(event.request, res.clone());
+      return res;
+    }),
+  );
+});
+
 // Fonts are self-hosted and precached above. Drop the caches older versions kept for Google Fonts.
 self.addEventListener('activate', (event) => {
   event.waitUntil(Promise.all(['google-fonts-css', 'google-fonts'].map((n) => caches.delete(n))));

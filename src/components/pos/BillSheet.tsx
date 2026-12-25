@@ -13,6 +13,7 @@ import { usePrintReceipt } from '../print/usePrintReceipt';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button, Pill } from '../ui/primitives';
 import { RefundModal } from './RefundModal';
+import { t } from '../../i18n';
 
 /** Any past bill: items, payments, reprint, resend on WhatsApp, credit note. */
 export function BillSheet({ invoiceId, onClose }: { invoiceId: string | null; onClose: () => void }) {
@@ -25,7 +26,7 @@ export function BillSheet({ invoiceId, onClose }: { invoiceId: string | null; on
   const paid = inv ? { cash: inv.paid_cash, bank: inv.paid_bank, credit: inv.paid_credit } : { cash: '0', bank: '0', credit: '0' };
 
   return (
-    <BottomSheet open={!!invoiceId} onClose={onClose} size="lg" title={inv ? `Bill #${inv.invoice_no}` : 'Bill'}>
+    <BottomSheet open={!!invoiceId} onClose={onClose} size="lg" title={inv ? `Bill #${inv.invoice_no}` : t('Bill')}>
       {!inv ? (
         q.isError ? <p className="text-sm text-rose">{(q.error as Error).message}</p> : <div className="skeleton h-48 rounded-md" />
       ) : (
@@ -56,17 +57,17 @@ export function BillSheet({ invoiceId, onClose }: { invoiceId: string | null; on
               <li key={i.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <span className="min-w-0 flex-1 truncate font-semibold">{i.name}</span>
                 <span className="num shrink-0 text-ink-muted">× {formatQty(i.qty)}</span>
-                <span className="num w-24 shrink-0 text-right font-semibold">{formatMoney(i.line_total)}</span>
+                <span className="num w-24 shrink-0 text-end font-semibold">{formatMoney(i.line_total)}</span>
               </li>
             ))}
           </ul>
           <div className="space-y-1 rounded-md bg-muted p-3 text-sm">
-            {toMinor(inv.discount) > 0 && <Line label="Discount" value={`−${formatMoney(inv.discount)}`} />}
-            <Line label="Total" value={formatMoney(inv.total)} bold />
-            {toMinor(inv.paid_cash) > 0 && <Line label="Cash" value={formatMoney(inv.paid_cash)} />}
-            {toMinor(inv.paid_bank) > 0 && <Line label="Bank" value={formatMoney(inv.paid_bank)} />}
-            {toMinor(inv.paid_credit) > 0 && <Line label="Khata" value={formatMoney(inv.paid_credit)} />}
-            {toMinor(inv.refunded_total) > 0 && <Line label="Refunded" value={`−${formatMoney(inv.refunded_total)}`} />}
+            {toMinor(inv.discount) > 0 && <Line label={t('Discount')} value={`−${formatMoney(inv.discount)}`} />}
+            <Line label={t('Total')} value={formatMoney(inv.total)} bold />
+            {toMinor(inv.paid_cash) > 0 && <Line label={t('Cash')} value={formatMoney(inv.paid_cash)} />}
+            {toMinor(inv.paid_bank) > 0 && <Line label={t('Bank')} value={formatMoney(inv.paid_bank)} />}
+            {toMinor(inv.paid_credit) > 0 && <Line label={t('Khata')} value={formatMoney(inv.paid_credit)} />}
+            {toMinor(inv.refunded_total) > 0 && <Line label={t('Refunded')} value={`−${formatMoney(inv.refunded_total)}`} />}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <Button
@@ -86,7 +87,7 @@ export function BillSheet({ invoiceId, onClose }: { invoiceId: string | null; on
                 })
               }
             >
-              Print
+              {t('Print')}
             </Button>
             <Button
               variant="cash"
@@ -95,16 +96,16 @@ export function BillSheet({ invoiceId, onClose }: { invoiceId: string | null; on
                 void shareText(receiptMessage({ shopName: shop?.name ?? 'DukaanOS', invoiceNo: inv.invoice_no, items, total: inv.total, paid, balanceAfter: null }), {
                   phone: inv.customer_phone,
                   prefer: inv.customer_phone ? 'whatsapp' : 'native',
-                  title: 'Receipt',
+                  title: t('Receipt'),
                 })
               }
             >
-              WhatsApp
+              {t('WhatsApp')}
             </Button>
           </div>
           {can('refund') && inv.status !== 'refunded' && (
             <Button block variant="ghost" icon={<RotateCcw className="size-4" />} onClick={() => setRefundId(inv.id)}>
-              Credit note / refund
+              {t('Credit note / refund')}
             </Button>
           )}
         </div>

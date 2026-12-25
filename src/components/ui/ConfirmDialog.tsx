@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './primitives';
+import { t } from '../../i18n';
 
 interface ConfirmOpts {
   title: string;
@@ -30,10 +31,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         footer={
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={() => close(false)}>
-              {state?.cancelLabel ?? 'Cancel'}
+              {state?.cancelLabel ?? t('Cancel')}
             </Button>
             <Button variant={state?.tone ?? 'primary'} data-autofocus onClick={() => close(true)}>
-              {state?.confirmLabel ?? 'Confirm'}
+              {state?.confirmLabel ?? t('Confirm')}
             </Button>
           </div>
         }

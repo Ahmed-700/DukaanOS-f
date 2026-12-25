@@ -10,6 +10,7 @@ import { formatMinor, formatMoney, formatQty, toMinor } from '../../lib/currency
 import { relativeDay } from '../../lib/dates';
 import type { Permission } from '../../lib/permissions';
 import { BillSheet } from '../pos/BillSheet';
+import { t } from '../../i18n';
 
 interface ServerHits {
   bills: Array<{ id: string; invoice_no: number; total: string; status: string; created_at: string; customer_name: string | null }>;
@@ -17,17 +18,17 @@ interface ServerHits {
 }
 
 const PAGES: Array<{ label: string; to: string; words: string; perm?: Permission }> = [
-  { label: 'New sale', to: '/sale', words: 'sale pos counter bill' },
-  { label: 'Khata', to: '/khata', words: 'khata udhaar customers credit' },
-  { label: 'Stock', to: '/stock', words: 'stock items products inventory' },
-  { label: 'Import items', to: '/stock/import', words: 'import excel csv upload items', perm: 'stock.manage' },
-  { label: 'Expenses', to: '/more/expenses', words: 'expenses kharcha bills' },
-  { label: 'Suppliers & purchases', to: '/more/suppliers', words: 'suppliers purchases distributor buy', perm: 'purchases.manage' },
-  { label: 'Reports & profit', to: '/more/reports', words: 'reports profit sales best sellers margin', perm: 'dashboard.full' },
-  { label: 'Day close', to: '/more/close-day', words: 'day close cash drawer counted', perm: 'closing.manage' },
-  { label: 'Activity', to: '/more/activity', words: 'activity history refunds' },
-  { label: 'Team', to: '/more/team', words: 'team cashier staff', perm: 'team.manage' },
-  { label: 'Settings', to: '/more/settings', words: 'settings printer pin text size bank' },
+  { label: t('New sale'), to: '/sale', words: 'sale pos counter bill' },
+  { label: t('Khata'), to: '/khata', words: 'khata udhaar customers credit' },
+  { label: t('Stock'), to: '/stock', words: 'stock items products inventory' },
+  { label: t('Import items'), to: '/stock/import', words: 'import excel csv upload items', perm: 'stock.manage' },
+  { label: t('Expenses'), to: '/more/expenses', words: 'expenses kharcha bills' },
+  { label: t('Suppliers & purchases'), to: '/more/suppliers', words: 'suppliers purchases distributor buy', perm: 'purchases.manage' },
+  { label: t('Reports & profit'), to: '/more/reports', words: 'reports profit sales best sellers margin', perm: 'dashboard.full' },
+  { label: t('Day close'), to: '/more/close-day', words: 'day close cash drawer counted', perm: 'closing.manage' },
+  { label: t('Activity'), to: '/more/activity', words: 'activity history refunds' },
+  { label: t('Team'), to: '/more/team', words: 'team cashier staff', perm: 'team.manage' },
+  { label: t('Settings'), to: '/more/settings', words: 'settings printer pin text size bank' },
 ];
 
 /**
@@ -85,11 +86,11 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
 
   if (!open) return <BillSheet invoiceId={bill} onClose={() => setBill(null)} />;
 
-  const row = 'pressable flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted';
+  const row = 'pressable flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-muted';
   // Portal: the header that opens this is a sticky stacking context.
   return createPortal(
     <>
-      <div className="fixed inset-0 z-50 flex flex-col bg-surface md:items-center md:bg-black/40 md:p-10" role="dialog" aria-modal="true" aria-label="Search">
+      <div className="fixed inset-0 z-50 flex flex-col bg-surface md:items-center md:bg-black/40 md:p-10" role="dialog" aria-modal="true" aria-label={t('Search')}>
         <div className="flex w-full flex-1 flex-col overflow-hidden bg-surface md:max-w-xl md:flex-none md:rounded-lg md:shadow-xl">
           <div className="flex items-center gap-2 border-b border-line p-3">
             <Search className="size-5 shrink-0 text-ink-muted" />
@@ -100,23 +101,23 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               autoComplete="off"
               enterKeyHint="search"
               className="h-11 min-w-0 flex-1 bg-transparent text-base outline-none"
-              placeholder="Customer, item, bill number…"
+              placeholder={t('Customer, item, bill number…')}
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              aria-label="Search everything"
+              aria-label={t('Search everything')}
             />
-            <button type="button" onClick={onClose} aria-label="Close search" className="pressable grid size-11 place-items-center rounded-full hover:bg-muted">
+            <button type="button" onClick={onClose} aria-label={t('Close search')} className="pressable grid size-11 place-items-center rounded-full hover:bg-muted">
               <X className="size-5" />
             </button>
           </div>
           <div className="flex-1 overflow-y-auto pb-6 md:max-h-[60vh]">
             {!needle && (
               <p className="p-6 text-center text-sm text-ink-muted">
-                Type a name, phone, item or bill number (like <span className="num">#120</span>).
+                {t('Type a name, phone, item or bill number (like')}{' '}<span className="num">#120</span>).
               </p>
             )}
             {local.customers.length > 0 && (
-              <Section title="Customers">
+              <Section title={t('Customers')}>
                 {local.customers.map((c) => (
                   <button key={c.id} type="button" className={row} onClick={() => go(`/khata/${c.id}`)}>
                     <BookOpen className="size-5 shrink-0 text-primary" />
@@ -134,7 +135,7 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               </Section>
             )}
             {local.items.length > 0 && (
-              <Section title="Items">
+              <Section title={t('Items')}>
                 {local.items.map((p) => (
                   <button key={p.id} type="button" className={row} onClick={() => go(`/stock?q=${encodeURIComponent(p.name)}`)}>
                     <Package className="size-5 shrink-0 text-amber" />
@@ -147,13 +148,13 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               </Section>
             )}
             {!!server.data?.bills.length && (
-              <Section title="Bills">
+              <Section title={t('Bills')}>
                 {server.data.bills.map((b) => (
                   <button key={b.id} type="button" className={row} onClick={() => setBill(b.id)}>
                     <ReceiptText className="size-5 shrink-0 text-cash" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">
-                        Bill #{b.invoice_no}
+                        {t('Bill #')}{b.invoice_no}
                         {b.customer_name && ` · ${b.customer_name}`}
                       </span>
                       <span className="text-xs text-ink-muted">{relativeDay(b.created_at)}</span>
@@ -164,18 +165,18 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
               </Section>
             )}
             {!!server.data?.suppliers.length && (
-              <Section title="Suppliers">
+              <Section title={t('Suppliers')}>
                 {server.data.suppliers.map((s) => (
                   <button key={s.id} type="button" className={row} onClick={() => go(`/more/suppliers/${s.id}`)}>
                     <Truck className="size-5 shrink-0 text-amber" />
                     <span className="min-w-0 flex-1 truncate font-semibold">{s.name}</span>
-                    {toMinor(s.current_balance) > 0 && <span className="num text-sm font-semibold text-rose">owe {formatMoney(s.current_balance)}</span>}
+                    {toMinor(s.current_balance) > 0 && <span className="num text-sm font-semibold text-rose">{t('owe')}{' '}{formatMoney(s.current_balance)}</span>}
                   </button>
                 ))}
               </Section>
             )}
             {local.pages.length > 0 && (
-              <Section title="Go to">
+              <Section title={t('Go to')}>
                 {local.pages.map((p) => (
                   <button key={p.to} type="button" className={row} onClick={() => go(p.to)}>
                     <CornerDownLeft className="size-5 shrink-0 text-ink-muted" />
@@ -185,8 +186,8 @@ export function GlobalSearch({ open, onClose }: { open: boolean; onClose: () => 
                 ))}
               </Section>
             )}
-            {nothing && <p className="p-6 text-center text-sm text-ink-muted">Nothing found for “{dq}”.</p>}
-            {needle && !online && <p className="px-4 pt-2 text-center text-xs text-ink-muted">Offline: searching customers and items on this phone only.</p>}
+            {nothing && <p className="p-6 text-center text-sm text-ink-muted">{t('Nothing found for “')}{dq}”.</p>}
+            {needle && !online && <p className="px-4 pt-2 text-center text-xs text-ink-muted">{t('Offline: searching customers and items on this phone only.')}</p>}
           </div>
         </div>
       </div>

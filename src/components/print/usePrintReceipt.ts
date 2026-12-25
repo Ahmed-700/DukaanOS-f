@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { useCallback, useState } from 'react';
 import { useToast } from '../ui/Toast';
 import { getPrinterPrefs, hasLivePrinter, pairPrinter, printBluetooth, printWithDialog, setPrinterPrefs, type PrintableReceipt } from '../../lib/printer';
@@ -34,7 +35,7 @@ export function usePrintReceipt() {
       } catch (e) {
         const err = e as DOMException;
         if (err.name === 'NotFoundError') return; // picker closed
-        toast.error(err.name === 'SecurityError' ? 'Tap Print again to choose your printer.' : `Bluetooth print failed: ${err.message}. Opening print dialog instead.`);
+        toast.error(err.name === 'SecurityError' ? 'Tap Print again to choose your printer.' : t('Bluetooth print failed: {a}. Opening print dialog instead.', { a: err.message }));
         if (err.name !== 'SecurityError') printWithDialog(r);
       } finally {
         setPrinting(false);

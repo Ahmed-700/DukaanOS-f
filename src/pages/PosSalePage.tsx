@@ -22,6 +22,7 @@ import { applyOptimisticSale, useProducts, useShop } from '../hooks/useShopData'
 import { formatMinor, fromMinor, lineTotalMinor, toMinor } from '../lib/currency';
 import { uuid } from '../lib/validators';
 import type { Customer } from '../types/database';
+import { t } from '../i18n';
 
 export default function PosSalePage() {
   const { shop, can, role, member } = useShop();
@@ -53,7 +54,7 @@ export default function PosSalePage() {
 
   const categories = useMemo(() => {
     const set = new Set((products ?? []).map((p) => p.category).filter((c): c is string => !!c));
-    return [{ value: 'all', label: 'All items' }, ...[...set].sort().map((c) => ({ value: c, label: c }))];
+    return [{ value: 'all', label: t('All items') }, ...[...set].sort().map((c) => ({ value: c, label: c }))];
   }, [products]);
 
   const visible = useMemo(() => {
@@ -83,9 +84,9 @@ export default function PosSalePage() {
         cart.addProduct(hit, toMinor(hit.sale_price));
         toast.success(`${hit.name} added`);
       } else if (can('stock.manage')) {
-        toast.info(`No item has barcode ${code}`, { label: 'Add item', onClick: () => navigate(`/stock?new=1&barcode=${encodeURIComponent(code)}`) });
+        toast.info(t('No item has barcode {a}', { a: code }), { label: t('Add item'), onClick: () => navigate(`/stock?new=1&barcode=${encodeURIComponent(code)}`) });
       } else {
-        toast.error(`No item has barcode ${code}. Ask the owner to add it.`);
+        toast.error(t('No item has barcode {a}. Ask the owner to add it.', { a: code }));
       }
       return true;
     },
@@ -181,29 +182,29 @@ export default function PosSalePage() {
       <section>
         <div className="mb-3 flex gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
             <Input
               ref={searchRef}
               type="search"
               enterKeyHint="go"
-              placeholder="Search item or scan barcode"
-              className="pl-10"
+              placeholder={t('Search item or scan barcode')}
+              className="ps-10"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && onSearchEnter()}
-              aria-label="Search products"
+              aria-label={t('Search products')}
             />
           </div>
-          <Button variant="tint" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} aria-label="Scan barcode">
-            <span className="hidden sm:inline">Scan</span>
+          <Button variant="tint" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} aria-label={t('Scan barcode')}>
+            <span className="hidden sm:inline">{t('Scan')}</span>
           </Button>
-          <Button variant="tint" icon={<Calculator className="size-5" />} onClick={() => setCustomOpen(true)} aria-label="Custom item">
-            <span className="hidden sm:inline">Custom item</span>
+          <Button variant="tint" icon={<Calculator className="size-5" />} onClick={() => setCustomOpen(true)} aria-label={t('Custom item')}>
+            <span className="hidden sm:inline">{t('Custom item')}</span>
           </Button>
         </div>
         {categories.length > 1 && (
           <div className="mb-3">
-            <FilterPills label="Categories" value={category} onChange={setCategory} options={categories} />
+            <FilterPills label={t('Categories')} value={category} onChange={setCategory} options={categories} />
           </div>
         )}
 
@@ -216,11 +217,11 @@ export default function PosSalePage() {
         ) : !products?.length ? (
           <EmptyState
             icon={<PackagePlus className="size-6" />}
-            title="No items yet"
-            body="Add your fast-moving items in Stock, or use Custom item for one-off sales."
+            title={t('No items yet')}
+            body={t('Add your fast-moving items in Stock, or use Custom item for one-off sales.')}
             action={
               <Link to="/stock?new=1">
-                <Button>Add items</Button>
+                <Button>{t('Add items')}</Button>
               </Link>
             }
           />
@@ -229,7 +230,7 @@ export default function PosSalePage() {
             {visible.map((p) => (
               <ProductQuickCard key={p.id} p={p} inCartQty={qtyInCart(p.id)} onAdd={() => cart.addProduct(p, toMinor(p.sale_price))} />
             ))}
-            {!visible.length && <p className="col-span-full py-8 text-center text-sm text-ink-muted">No items match “{q}”</p>}
+            {!visible.length && <p className="col-span-full py-8 text-center text-sm text-ink-muted">{t('No items match “')}{q}”</p>}
           </div>
         )}
       </section>
@@ -238,8 +239,8 @@ export default function PosSalePage() {
       <aside className="hidden md:block">
         <div className="sticky top-20 rounded-md border border-line bg-card p-4">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-xl">Current bill</h2>
-            <span className="num text-sm text-ink-muted">{cart.count} items</span>
+            <h2 className="font-display text-xl">{t('Current bill')}</h2>
+            <span className="num text-sm text-ink-muted">{cart.count}{' '}{t('items')}</span>
           </div>
           <CartPanel {...panelProps} />
         </div>
@@ -270,7 +271,7 @@ export default function PosSalePage() {
         }}
         onConfirm={(r) => void commit('split', r)}
       />
-      <BarcodeScannerSheet open={scanOpen} onClose={closeScan} onDetect={onScan} title="Scan items" hint="Each scan adds one. Keep scanning, then close." />
+      <BarcodeScannerSheet open={scanOpen} onClose={closeScan} onDetect={onScan} title={t('Scan items')} hint={t('Each scan adds one. Keep scanning, then close.')} />
       <CustomItemSheet open={customOpen} onClose={() => setCustomOpen(false)} onAdd={(n, p, qy) => cart.addCustom(n, p, qy)} />
       <ReceiptSuccessSheet
         receipt={receipt}
@@ -306,10 +307,10 @@ function CustomItemSheet({ open, onClose, onAdd }: { open: boolean; onClose: () 
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Custom item"
+      title={t('Custom item')}
       footer={
         <Button block size="lg" disabled={!valid} onClick={add}>
-          Add {valid ? formatMinor(lineTotalMinor(qtyMinor, priceMinor)) : ''}
+          {t('Add')}{' '}{valid ? formatMinor(lineTotalMinor(qtyMinor, priceMinor)) : ''}
         </Button>
       }
     >
@@ -320,12 +321,12 @@ function CustomItemSheet({ open, onClose, onAdd }: { open: boolean; onClose: () 
           add();
         }}
       >
-        <NumericKeypadInput autoFocus label="Price" value={price} onChange={setPrice} />
+        <NumericKeypadInput autoFocus label={t('Price')} value={price} onChange={setPrice} />
         <div className="grid grid-cols-[1fr_100px] gap-2">
-          <Field label="Item name" hint="Optional" htmlFor="ci-name">
-            <Input id="ci-name" placeholder="e.g. Loose sugar" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+          <Field label={t('Item name')} hint={t('Optional')} htmlFor="ci-name">
+            <Input id="ci-name" placeholder={t('e.g. Loose sugar')} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Qty" htmlFor="ci-qty">
+          <Field label={t('Qty')} htmlFor="ci-qty">
             <Input id="ci-qty" mono inputMode="decimal" value={qty} onChange={(e) => setQty(sanitizeAmount(e.target.value))} />
           </Field>
         </div>

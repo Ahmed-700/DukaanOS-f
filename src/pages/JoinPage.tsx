@@ -10,12 +10,13 @@ import { api, ApiError } from '../lib/apiClient';
 import { fullDate } from '../lib/dates';
 import { supabase } from '../lib/supabaseClient';
 import type { SetupLinkPreview } from '../types/api';
+import { t } from '../i18n';
 
 const STATUS_COPY: Record<Exclude<SetupLinkPreview['status'], 'valid'>, { title: string; body: string; signIn?: boolean }> = {
-  used: { title: 'Link already used', body: 'You’ve already set your password with this link. Sign in with your username and password.', signIn: true },
-  revoked: { title: 'A newer link was sent', body: 'The shop owner sent you a newer link. Open the latest one, or ask them to send it again.' },
-  expired: { title: 'Link expired', body: 'This link has expired. Ask the shop owner to send you a new one.' },
-  disabled: { title: 'Access turned off', body: 'Your access to this shop is turned off. Ask the shop owner.' },
+  used: { title: t('Link already used'), body: t('You’ve already set your password with this link. Sign in with your username and password.'), signIn: true },
+  revoked: { title: t('A newer link was sent'), body: t('The shop owner sent you a newer link. Open the latest one, or ask them to send it again.') },
+  expired: { title: t('Link expired'), body: t('This link has expired. Ask the shop owner to send you a new one.') },
+  disabled: { title: t('Access turned off'), body: t('Your access to this shop is turned off. Ask the shop owner.') },
 };
 
 /**
@@ -75,7 +76,7 @@ export default function JoinPage() {
         <div className="grid size-8 place-items-center rounded-md bg-primary text-white">
           <Store className="size-4" />
         </div>
-        <p className="flex-1 truncate text-lg font-semibold">{link?.shop_name ?? 'DukaanOS'}</p>
+        <p className="flex-1 truncate text-lg font-semibold">{link?.shop_name ?? t('DukaanOS')}</p>
         <ThemeToggle />
       </header>
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-6">
@@ -84,8 +85,8 @@ export default function JoinPage() {
         ) : q.isError || !link ? (
           <Card className="animate-rise-in text-center md:p-6">
             <CircleAlert className="mx-auto mb-3 size-10 text-rose" />
-            <h1 className="font-display text-2xl">Link not valid</h1>
-            <p className="mt-2 text-sm text-ink-muted">{(q.error as ApiError)?.message ?? 'Check you copied the whole link, or ask the shop owner for a new one.'}</p>
+            <h1 className="font-display text-2xl">{t('Link not valid')}</h1>
+            <p className="mt-2 text-sm text-ink-muted">{(q.error as ApiError)?.message ?? t('Check you copied the whole link, or ask the shop owner for a new one.')}</p>
           </Card>
         ) : link.status !== 'valid' ? (
           <Card className="animate-rise-in text-center md:p-6">
@@ -95,23 +96,23 @@ export default function JoinPage() {
             {STATUS_COPY[link.status].signIn && (
               <Link to="/login" className="mt-5 block">
                 <Button block size="lg" icon={<LogIn className="size-5" />}>
-                  Go to sign in
+                  {t('Go to sign in')}
                 </Button>
               </Link>
             )}
           </Card>
         ) : (
           <Card className="animate-rise-in md:p-6">
-            <p className="text-xs font-semibold uppercase tracking-wide text-primary">Welcome{link.display_name ? `, ${link.display_name}` : ''}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t('Welcome')}{link.display_name ? `, ${link.display_name}` : ''}</p>
             <h1 className="mt-1 font-display text-2xl leading-tight">
-              Join <span className="text-primary">{link.shop_name}</span> as cashier
+              {t('Join')}{' '}<span className="text-primary">{link.shop_name}</span>{' '}{t('as cashier')}
             </h1>
             <div className="mt-4 rounded-md bg-muted p-3 text-sm">
               <div className="flex justify-between gap-3">
-                <span className="text-ink-muted">Your username</span>
+                <span className="text-ink-muted">{t('Your username')}</span>
                 <b className="num">{link.username}</b>
               </div>
-              <p className="mt-1 text-xs text-ink-muted">Remember it: you’ll sign in with this username and the password you choose now.</p>
+              <p className="mt-1 text-xs text-ink-muted">{t('Remember it: you’ll sign in with this username and the password you choose now.')}</p>
             </div>
             <form
               noValidate
@@ -122,12 +123,12 @@ export default function JoinPage() {
               }}
             >
               <div>
-                <Field label="Choose your password" error={errors.password} htmlFor="join-pw">
+                <Field label={t('Choose your password')} error={errors.password} htmlFor="join-pw">
                   <PasswordInput id="join-pw" autoFocus autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => setPassword(e.target.value)} />
                 </Field>
                 <PasswordChecklist password={password} />
               </div>
-              <Field label="Type it again" error={errors.confirm} htmlFor="join-pw2">
+              <Field label={t('Type it again')} error={errors.confirm} htmlFor="join-pw2">
                 <PasswordInput id="join-pw2" autoComplete="new-password" value={confirm} invalid={!!errors.confirm} onChange={(e) => setConfirm(e.target.value)} />
               </Field>
               {errors.form && (
@@ -136,9 +137,9 @@ export default function JoinPage() {
                 </p>
               )}
               <Button type="submit" block size="lg" loading={busy} icon={<KeyRound className="size-5" />}>
-                Set password &amp; start
+                {t('Set password & start')}
               </Button>
-              <p className="text-center text-xs text-ink-muted">This link works once and expires on {fullDate(link.expires_at)}.</p>
+              <p className="text-center text-xs text-ink-muted">{t('This link works once and expires on')}{' '}{fullDate(link.expires_at)}.</p>
             </form>
           </Card>
         )}

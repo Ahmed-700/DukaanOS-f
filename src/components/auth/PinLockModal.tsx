@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useShop } from '../../hooks/useShopData';
 import { api, ApiError, currentElevation, setElevation } from '../../lib/apiClient';
 import { BottomSheet } from '../ui/BottomSheet';
+import { t } from '../../i18n';
 
 /* -------------------------------------------------------------------------------------
  * Offline verifier for the COUNTER LOCK only. After a successful server PIN check we keep
@@ -108,8 +109,8 @@ export function ElevationProvider({ children }: { children: ReactNode }) {
       if (!pinExists) {
         return ask({
           mode: 'setup',
-          title: 'Create a counter PIN',
-          subtitle: `A PIN protects ${reason.toLowerCase()} and other owner actions.`,
+          title: t('Create a counter PIN'),
+          subtitle: t('A PIN protects {a} and other owner actions.', { a: reason.toLowerCase() }),
           submit: async (pin) => {
             await api('/pin', { body: { pin } });
             await qc.invalidateQueries({ queryKey: ['me'] });
@@ -117,7 +118,7 @@ export function ElevationProvider({ children }: { children: ReactNode }) {
           },
         });
       }
-      return ask({ mode: 'verify', title: 'Enter PIN', subtitle: reason, submit: verifyOwnPin });
+      return ask({ mode: 'verify', title: t('Enter PIN'), subtitle: reason, submit: verifyOwnPin });
     },
     [ask, pinOn, pinExists, qc, verifyOwnPin],
   );
@@ -149,8 +150,8 @@ export function ElevationProvider({ children }: { children: ReactNode }) {
       let token: string | null = null;
       const ok = await ask({
         mode: 'verify',
-        title: 'Owner approval',
-        subtitle: `Allow ${customerName} to go over their credit limit`,
+        title: t('Owner approval'),
+        subtitle: t('Allow {a} to go over their credit limit', { a: customerName }),
         submit: async (pin) => {
           const r = await api<{ token: string }>('/pin/credit-override', {
             body: { customer_id: customerId, over_by: (overByMinor / 100).toFixed(2), owner_pin: pin },
@@ -243,7 +244,7 @@ function PinPad({
   const press = (d: string) => setPin((p) => (p.length < 6 ? p + d : p));
   return (
     <div className="mx-auto w-full max-w-xs">
-      <div className="mb-2 flex h-6 justify-center gap-3" aria-label={`${pin.length} digits entered`} role="status">
+      <div className="mb-2 flex h-6 justify-center gap-3" aria-label={t('{a} digits entered', { a: pin.length })} role="status">
         {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
           <span key={i} className={`size-3.5 rounded-full border-2 ${i < pin.length ? 'border-primary bg-primary' : 'border-outline'}`} />
         ))}
@@ -264,7 +265,7 @@ function PinPad({
         ))}
         <button
           type="button"
-          aria-label="Delete digit"
+          aria-label={t('Delete digit')}
           onClick={() => setPin((p) => p.slice(0, -1))}
           className="pressable grid h-16 place-items-center rounded-md text-ink-muted hover:bg-muted"
         >
@@ -304,7 +305,7 @@ function PinSheet({ request, onDone }: { request: PinRequest; onDone: (ok: boole
     }
     if (request.mode === 'setup' && firstPin !== pin) {
       setFirstPin(null);
-      setError("PINs didn't match. Start again");
+      setError(t('PINs didn\'t match. Start again'));
       return;
     }
     setBusy(true);
@@ -332,7 +333,7 @@ function PinSheet({ request, onDone }: { request: PinRequest; onDone: (ok: boole
       }
     >
       <p className="mb-4 text-center text-sm text-ink-muted">
-        {request.mode === 'setup' ? (firstPin ? 'Enter the same PIN again to confirm' : request.subtitle) : request.subtitle}
+        {request.mode === 'setup' ? (firstPin ? t('Enter the same PIN again to confirm') : request.subtitle) : request.subtitle}
       </p>
       <PinPad key={firstPin ? 'confirm' : 'first'} onSubmit={submit} busy={busy} error={error} />
     </BottomSheet>
@@ -343,16 +344,16 @@ function CounterLockOverlay({ onUnlock }: { onUnlock: (pin: string) => Promise<v
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return createPortal(
-    <div className="animate-fade-in fixed inset-0 z-[70] flex flex-col items-center justify-center bg-surface px-6" role="dialog" aria-modal="true" aria-label="Counter locked">
+    <div className="animate-fade-in fixed inset-0 z-[70] flex flex-col items-center justify-center bg-surface px-6" role="dialog" aria-modal="true" aria-label={t('Counter locked')}>
       <div className="mb-6 grid size-14 place-items-center rounded-full bg-primary-tint text-on-primary-tint">
         <Lock className="size-7" />
       </div>
-      <h1 className="font-display text-2xl">Counter locked</h1>
-      <p className="mb-6 mt-1 text-sm text-ink-muted">Enter your PIN to continue</p>
+      <h1 className="font-display text-2xl">{t('Counter locked')}</h1>
+      <p className="mb-6 mt-1 text-sm text-ink-muted">{t('Enter your PIN to continue')}</p>
       <PinPad
         busy={busy}
         error={error}
-        confirmLabel="Unlock"
+        confirmLabel={t('Unlock')}
         onSubmit={async (pin) => {
           setBusy(true);
           setError(null);

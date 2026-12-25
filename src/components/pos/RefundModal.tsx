@@ -11,6 +11,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { Button, Field, Input, Pill } from '../ui/primitives';
 import { SkeletonList } from '../ui/SkeletonList';
 import { useToast } from '../ui/Toast';
+import { t } from '../../i18n';
 
 /**
  * Partial/full credit note. Invoices are immutable: this records a refund that restores
@@ -51,7 +52,7 @@ export function RefundModal({ invoiceId, onClose }: { invoiceId: string | null; 
 
   const submit = async () => {
     if (!inv) return;
-    if (reason.trim().length < 3) return toast.error('Add a short reason');
+    if (reason.trim().length < 3) return toast.error(t('Add a short reason'));
     setBusy(true);
     try {
       const r = await withElevation('Refund / credit note', () =>
@@ -68,10 +69,10 @@ export function RefundModal({ invoiceId, onClose }: { invoiceId: string | null; 
       );
       if (!r) return;
       const parts = [
-        toMinor(r.refund_cash) > 0 && `${formatMinor(toMinor(r.refund_cash))} cash out`,
-        toMinor(r.refund_credit) > 0 && `${formatMinor(toMinor(r.refund_credit))} off khata`,
+        toMinor(r.refund_cash) > 0 && t('{a} cash out', { a: formatMinor(toMinor(r.refund_cash)) }),
+        toMinor(r.refund_credit) > 0 && t('{a} off khata', { a: formatMinor(toMinor(r.refund_credit)) }),
       ].filter(Boolean);
-      toast.success(`Credit note ${formatMinor(toMinor(r.refund_amount))}: ${parts.join(' + ')}`);
+      toast.success(t('Credit note {a}: {b}', { a: formatMinor(toMinor(r.refund_amount)), b: parts.join(' + ') }));
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['invoice', inv.id] }),
         qc.invalidateQueries({ queryKey: ['customer'] }),
@@ -94,10 +95,10 @@ export function RefundModal({ invoiceId, onClose }: { invoiceId: string | null; 
       onClose={onClose}
       dismissible={!busy}
       size="lg"
-      title={inv ? `Refund · Bill #${inv.invoice_no}` : 'Refund'}
+      title={inv ? `Refund · Bill #${inv.invoice_no}` : t('Refund')}
       footer={
         <Button block size="lg" variant="rose" icon={<RotateCcw className="size-5" />} disabled={!selected} loading={busy} onClick={() => void submit()}>
-          {selected ? `Issue credit note ≈ ${formatMinor(estMinor)}` : 'Select items to refund'}
+          {selected ? t('Issue credit note ≈ {a}', { a: formatMinor(estMinor) }) : t('Select items to refund')}
         </Button>
       }
     >
@@ -108,7 +109,7 @@ export function RefundModal({ invoiceId, onClose }: { invoiceId: string | null; 
           <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
             <span>{relativeDay(inv.created_at)}</span>
             {inv.customer_name && <span>· {inv.customer_name}</span>}
-            <span className="num">· Total {formatMinor(toMinor(inv.total))}</span>
+            <span className="num">{t('· Total')}{' '}{formatMinor(toMinor(inv.total))}</span>
             {inv.status !== 'completed' && <Pill tone="amber">{inv.status.replace('_', ' ')}</Pill>}
           </div>
           <ul className="divide-y divide-line rounded-md border border-line">
@@ -121,18 +122,18 @@ export function RefundModal({ invoiceId, onClose }: { invoiceId: string | null; 
                     <p className="truncate font-semibold">{i.name}</p>
                     <p className="num text-xs text-ink-muted">
                       {formatMinor(toMinor(i.unit_price))} × {formatQty(i.qty)}
-                      {toMinor(i.refunded_qty) > 0 && ` · ${formatQty(i.refunded_qty)} already refunded`}
+                      {toMinor(i.refunded_qty) > 0 && ` ${t('· {a} already refunded', { a: formatQty(i.refunded_qty) })}`}
                     </p>
                   </div>
                   {max > 0 ? (
                     <div className="flex items-center rounded border border-line">
-                      <button type="button" aria-label="Less" disabled={v <= 0} onClick={() => setQty((s) => ({ ...s, [i.id]: Math.max(0, v - 100) }))} className="pressable grid size-10 place-items-center">
+                      <button type="button" aria-label={t('Less')} disabled={v <= 0} onClick={() => setQty((s) => ({ ...s, [i.id]: Math.max(0, v - 100) }))} className="pressable grid size-10 place-items-center">
                         <Minus className="size-4" />
                       </button>
                       <span className="num w-10 text-center text-sm font-semibold">{formatQty(v / 100)}</span>
                       <button
                         type="button"
-                        aria-label="More"
+                        aria-label={t('More')}
                         disabled={v >= max}
                         onClick={() => setQty((s) => ({ ...s, [i.id]: Math.min(max, v + 100) }))}
                         className="pressable grid size-10 place-items-center"
@@ -141,7 +142,7 @@ export function RefundModal({ invoiceId, onClose }: { invoiceId: string | null; 
                       </button>
                     </div>
                   ) : (
-                    <Pill>Refunded</Pill>
+                    <Pill>{t('Refunded')}</Pill>
                   )}
                 </li>
               );
@@ -149,17 +150,17 @@ export function RefundModal({ invoiceId, onClose }: { invoiceId: string | null; 
           </ul>
           <label className="flex items-center justify-between rounded bg-muted p-3">
             <span>
-              <span className="block font-semibold">Put items back on the shelf</span>
-              <span className="text-xs text-ink-muted">Restores stock quantities</span>
+              <span className="block font-semibold">{t('Put items back on the shelf')}</span>
+              <span className="text-xs text-ink-muted">{t('Restores stock quantities')}</span>
             </span>
             <input type="checkbox" checked={restock} onChange={(e) => setRestock(e.target.checked)} className="size-5 accent-[var(--color-primary)]" />
           </label>
-          <Field label="Reason" hint="Required · the owner sees this in Activity" htmlFor="rf-reason">
-            <Input id="rf-reason" placeholder="e.g. Damaged pack returned" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <Field label={t('Reason')} hint={t('Required · the owner sees this in Activity')} htmlFor="rf-reason">
+            <Input id="rf-reason" placeholder={t('e.g. Damaged pack returned')} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
           {q.data!.refunds.length > 0 && (
             <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">Previous credit notes</p>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">{t('Previous credit notes')}</p>
               <ul className="space-y-1 text-sm">
                 {q.data!.refunds.map((r) => (
                   <li key={r.id} className="flex justify-between">

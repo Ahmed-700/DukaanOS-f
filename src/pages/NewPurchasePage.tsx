@@ -18,6 +18,7 @@ import { uuid } from '../lib/validators';
 import type { Supplier } from '../types/api';
 import type { Product } from '../types/database';
 import { SupplierFormSheet, useSuppliers } from '../components/suppliers/SupplierParts';
+import { t } from '../i18n';
 
 interface Line {
   key: string;
@@ -157,13 +158,13 @@ export default function NewPurchasePage() {
         if (supplier) form.append('vendor_name', supplier.name);
         if (billNo.trim()) form.append('bill_number', billNo.trim());
         form.append('photo', photo.blob, photo.type === 'image/webp' ? 'bill.webp' : 'bill.jpg');
-        await api('/bills', { form }).catch(() => toast.error('Purchase saved, but the bill photo did not upload. Try again from the purchase.'));
+        await api('/bills', { form }).catch(() => toast.error(t('Purchase saved, but the bill photo did not upload. Try again from the purchase.')));
       }
       await Promise.all(
         [['products'], ['purchase-products'], ['suppliers'], ['purchases'], ['dashboard'], ['closing'], ['activity']].map((k) => qc.invalidateQueries({ queryKey: k })),
       );
       if (supplier) await qc.invalidateQueries({ queryKey: ['supplier', supplier.id] });
-      toast.success(`Purchase of ${formatMinor(totalMinor)} recorded`);
+      toast.success(t('Purchase of {a} recorded', { a: formatMinor(totalMinor) }));
       navigate(supplier ? `/more/suppliers/${supplier.id}` : '/more/suppliers?tab=purchases', { replace: true });
     } catch (e) {
       setErrors((e as ApiError).message);
@@ -175,13 +176,13 @@ export default function NewPurchasePage() {
   if (!unlocked) {
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader title="New purchase" />
+        <PageHeader title={t('New purchase')} />
         <Card className="text-center">
           <KeyRound className="mx-auto mb-2 size-8 text-primary" />
-          <p className="font-semibold">Your PIN is needed</p>
-          <p className="mt-1 text-sm text-ink-muted">Purchases show and change cost prices.</p>
+          <p className="font-semibold">{t('Your PIN is needed')}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t('Purchases show and change cost prices.')}</p>
           <Button className="mt-4" onClick={() => void askPin()}>
-            Enter PIN
+            {t('Enter PIN')}
           </Button>
         </Card>
       </div>
@@ -190,11 +191,11 @@ export default function NewPurchasePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4 pb-24 md:pb-6">
-      <PageHeader title="New purchase" subtitle="Stock in from a supplier" />
-      {!online && <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">You’re offline. Purchases need the internet, so this can’t be saved yet.</p>}
+      <PageHeader title={t('New purchase')} subtitle={t('Stock in from a supplier')} />
+      {!online && <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">{t('You’re offline. Purchases need the internet, so this can’t be saved yet.')}</p>}
 
       <Card>
-        <Field label="Supplier" hint="Needed for credit" htmlFor="pu-supplier">
+        <Field label={t('Supplier')} hint={t('Needed for credit')} htmlFor="pu-supplier">
           <div className="flex gap-2">
             <select
               id="pu-supplier"
@@ -202,7 +203,7 @@ export default function NewPurchasePage() {
               value={supplierId}
               onChange={(e) => setSupplierId(e.target.value)}
             >
-              <option value="">No supplier (paid in full)</option>
+              <option value="">{t('No supplier (paid in full)')}</option>
               {suppliers.data?.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
@@ -210,26 +211,26 @@ export default function NewPurchasePage() {
                 </option>
               ))}
             </select>
-            <Button variant="secondary" aria-label="Add supplier" icon={<Plus className="size-5" />} onClick={() => setAddingSupplier(true)} />
+            <Button variant="secondary" aria-label={t('Add supplier')} icon={<Plus className="size-5" />} onClick={() => setAddingSupplier(true)} />
           </div>
         </Field>
       </Card>
 
       <Card>
-        <p className="mb-2 font-semibold">Items</p>
+        <p className="mb-2 font-semibold">{t('Items')}</p>
         <div className="relative">
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
-              <Input type="search" className="pl-10" placeholder="Search your items" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search items to add" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+              <Input type="search" className="ps-10" placeholder={t('Search your items')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Search items to add')} />
             </div>
-            <Button variant="tint" aria-label="Scan barcode" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} />
+            <Button variant="tint" aria-label={t('Scan barcode')} icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} />
           </div>
           {matches.length > 0 && (
             <ul className="absolute inset-x-0 top-full z-20 mt-1 divide-y divide-line overflow-hidden rounded-md border border-line bg-card shadow-lg">
               {matches.map((p) => (
                 <li key={p.id}>
-                  <button type="button" onClick={() => addProduct(p)} className="pressable flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted">
+                  <button type="button" onClick={() => addProduct(p)} className="pressable flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start hover:bg-muted">
                     <span className="min-w-0 truncate font-semibold">{p.name}</span>
                     <span className="num shrink-0 text-xs text-ink-muted">
                       {formatQty(p.stock_qty)} {p.unit}
@@ -243,9 +244,9 @@ export default function NewPurchasePage() {
         </div>
         {q.trim() && !matches.length && !products.isLoading && (
           <p className="mt-2 text-sm text-ink-muted">
-            No item called “{q.trim()}”.{' '}
+            {t('No item called “')}{q.trim()}”.{' '}
             <button type="button" className="font-semibold text-primary underline" onClick={() => setNewItem({ barcode: '' })}>
-              Add it as a new item
+              {t('Add it as a new item')}
             </button>
           </p>
         )}
@@ -257,7 +258,7 @@ export default function NewPurchasePage() {
                 <div className="flex items-center gap-2">
                   <p className="min-w-0 flex-1 truncate font-semibold">
                     {l.name}
-                    {l.new_product && <span className="ml-1 text-xs font-semibold text-cash">NEW</span>}
+                    {l.new_product && <span className="ms-1 text-xs font-semibold text-cash">{t('NEW')}</span>}
                   </p>
                   <button
                     type="button"
@@ -278,7 +279,7 @@ export default function NewPurchasePage() {
                       onChange={(e) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, qty: sanitizeAmount(e.target.value) } : x)))}
                     />
                   </Field>
-                  <Field label="Cost each" htmlFor={`c-${l.key}`}>
+                  <Field label={t('Cost each')} htmlFor={`c-${l.key}`}>
                     <Input
                       id={`c-${l.key}`}
                       mono
@@ -288,50 +289,50 @@ export default function NewPurchasePage() {
                       onChange={(e) => setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, unit_cost: sanitizeAmount(e.target.value) } : x)))}
                     />
                   </Field>
-                  <p className="num min-w-20 pb-3 text-right font-semibold">{formatMinor(lineTotals[i]!)}</p>
+                  <p className="num min-w-20 pb-3 text-end font-semibold">{formatMinor(lineTotals[i]!)}</p>
                 </div>
               </li>
             ))}
           </ul>
         )}
         <Button className="mt-3" variant="ghost" icon={<PackagePlus className="size-4" />} onClick={() => setNewItem({ barcode: '' })}>
-          New item not in stock
+          {t('New item not in stock')}
         </Button>
       </Card>
 
       <Card>
         <div className="mb-3 flex items-baseline justify-between">
-          <p className="font-semibold">Bill total</p>
+          <p className="font-semibold">{t('Bill total')}</p>
           <p className="num text-2xl font-bold">{formatMinor(totalMinor)}</p>
         </div>
         <div className="mb-3 flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" disabled={!totalMinor} onClick={() => { setPaidCash(fromMinor(totalMinor)); setPaidBank(''); }}>
-            Paid all cash
+            {t('Paid all cash')}
           </Button>
           <Button size="sm" variant="secondary" disabled={!totalMinor} onClick={() => { setPaidBank(fromMinor(totalMinor)); setPaidCash(''); }}>
-            Paid all bank
+            {t('Paid all bank')}
           </Button>
           {supplier && (
             <Button size="sm" variant="secondary" disabled={!totalMinor} onClick={() => { setPaidCash(''); setPaidBank(''); }}>
-              All on credit
+              {t('All on credit')}
             </Button>
           )}
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Cash paid now" htmlFor="pu-cash">
+          <Field label={t('Cash paid now')} htmlFor="pu-cash">
             <Input id="pu-cash" mono inputMode="decimal" placeholder="0" value={paidCash} onChange={(e) => setPaidCash(sanitizeAmount(e.target.value))} />
           </Field>
-          <Field label="Bank paid now" htmlFor="pu-bank">
+          <Field label={t('Bank paid now')} htmlFor="pu-bank">
             <Input id="pu-bank" mono inputMode="decimal" placeholder="0" value={paidBank} onChange={(e) => setPaidBank(sanitizeAmount(e.target.value))} />
           </Field>
         </div>
         <div className={`mt-3 flex items-center justify-between rounded p-3 text-sm ${creditMinor > 0 ? 'bg-amber-tint text-on-amber-tint' : creditMinor < 0 ? 'bg-rose-tint text-on-rose-tint' : 'bg-muted'}`}>
-          <span className="font-semibold">{creditMinor > 0 ? `On credit${supplier ? ` (owe ${supplier.name})` : ''}` : creditMinor < 0 ? 'Paid too much' : 'Fully paid'}</span>
+          <span className="font-semibold">{creditMinor > 0 ? `On credit${supplier ? ` (owe ${supplier.name})` : ''}` : creditMinor < 0 ? t('Paid too much') : t('Fully paid')}</span>
           <span className="num font-semibold">{formatMinor(Math.abs(creditMinor))}</span>
         </div>
         {supplier && creditMinor > 0 && (
           <p className="num mt-2 text-xs text-ink-muted">
-            {supplier.name} balance after: {formatMinor(toMinor(supplier.current_balance) + creditMinor)}
+            {supplier.name}{' '}{t('balance after:')}{' '}{formatMinor(toMinor(supplier.current_balance) + creditMinor)}
           </p>
         )}
       </Card>
@@ -339,25 +340,25 @@ export default function NewPurchasePage() {
       <Card>
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Bill number" hint="Optional" htmlFor="pu-bill">
+            <Field label={t('Bill number')} hint={t('Optional')} htmlFor="pu-bill">
               <Input id="pu-bill" maxLength={40} value={billNo} onChange={(e) => setBillNo(e.target.value)} />
             </Field>
-            <Field label="Note" hint="Optional" htmlFor="pu-note">
+            <Field label={t('Note')} hint={t('Optional')} htmlFor="pu-note">
               <Input id="pu-note" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
           </div>
           {photo ? (
             <div className="flex items-center gap-3 rounded-md border border-line p-2">
-              <img src={photo.url} alt="Supplier bill" className="size-16 rounded object-cover" />
+              <img src={photo.url} alt={t('Supplier bill')} className="size-16 rounded object-cover" />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="flex items-center gap-1 font-semibold">
-                  <FileImage className="size-4" /> Bill photo attached
+                  <FileImage className="size-4" />{' '}{t('Bill photo attached')}
                 </p>
                 <p className="num text-xs text-ink-muted">{formatBytes(photo.size)}</p>
               </div>
               <button
                 type="button"
-                aria-label="Remove bill photo"
+                aria-label={t('Remove bill photo')}
                 onClick={() => {
                   photo.revoke();
                   setPhoto(null);
@@ -368,7 +369,7 @@ export default function NewPurchasePage() {
               </button>
             </div>
           ) : (
-            <PhotoSourcePicker label="Supplier bill photo (optional)" onConfirm={setPhoto} />
+            <PhotoSourcePicker label={t('Supplier bill photo (optional)')} onConfirm={setPhoto} />
           )}
         </div>
       </Card>
@@ -377,12 +378,12 @@ export default function NewPurchasePage() {
         <div className="mx-auto max-w-2xl">
           {errors && <p className="mb-2 text-sm font-semibold text-rose">{errors}</p>}
           <Button block size="lg" variant="cash" loading={busy} disabled={!online || !lines.length} onClick={() => void save()}>
-            {lines.length ? `Save purchase · ${formatMinor(totalMinor)}` : 'Add items to save'}
+            {lines.length ? t('Save purchase · {a}', { a: formatMinor(totalMinor) }) : t('Add items to save')}
           </Button>
         </div>
       </div>
 
-      <BarcodeScannerSheet open={scanOpen} onClose={closeScan} onDetect={onScan} title="Scan delivered items" hint="Each scan adds one. Unknown barcodes become new items." />
+      <BarcodeScannerSheet open={scanOpen} onClose={closeScan} onDetect={onScan} title={t('Scan delivered items')} hint={t('Each scan adds one. Unknown barcodes become new items.')} />
       <NewItemSheet
         open={!!newItem}
         initialName={q.trim()}
@@ -429,10 +430,10 @@ function NewItemSheet({
   }, [open, initialName, initialBarcode]);
 
   const add = () => {
-    if (!name.trim()) return setErr('Enter the item name');
-    if (!(Number(sale) > 0)) return setErr('Enter the sale price');
-    if (cost === '') return setErr('Enter the cost price');
-    if (barcode && !/^[A-Za-z0-9-]{3,32}$/.test(barcode)) return setErr('Barcode should be 3–32 letters/digits');
+    if (!name.trim()) return setErr(t('Enter the item name'));
+    if (!(Number(sale) > 0)) return setErr(t('Enter the sale price'));
+    if (cost === '') return setErr(t('Enter the cost price'));
+    if (barcode && !/^[A-Za-z0-9-]{3,32}$/.test(barcode)) return setErr(t('Barcode should be 3–32 letters/digits'));
     onAdd({ name: name.trim(), sale_price: sale, unit: unit.trim() || 'pc', barcode: barcode || null }, cost);
   };
 
@@ -440,10 +441,10 @@ function NewItemSheet({
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="New item"
+      title={t('New item')}
       footer={
         <Button block size="lg" onClick={add}>
-          Add to purchase
+          {t('Add to purchase')}
         </Button>
       }
     >
@@ -454,22 +455,22 @@ function NewItemSheet({
           add();
         }}
       >
-        <Field label="Item name" htmlFor="ni-name">
+        <Field label={t('Item name')} htmlFor="ni-name">
           <Input id="ni-name" data-autofocus maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Cost each" htmlFor="ni-cost">
+          <Field label={t('Cost each')} htmlFor="ni-cost">
             <Input id="ni-cost" mono inputMode="decimal" value={cost} onChange={(e) => setCost(sanitizeAmount(e.target.value))} />
           </Field>
-          <Field label="Sale price" htmlFor="ni-sale">
+          <Field label={t('Sale price')} htmlFor="ni-sale">
             <Input id="ni-sale" mono inputMode="decimal" value={sale} onChange={(e) => setSale(sanitizeAmount(e.target.value))} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Unit" htmlFor="ni-unit">
+          <Field label={t('Unit')} htmlFor="ni-unit">
             <Input id="ni-unit" maxLength={12} value={unit} onChange={(e) => setUnit(e.target.value)} />
           </Field>
-          <Field label="Barcode" hint="Optional" htmlFor="ni-bar">
+          <Field label={t('Barcode')} hint={t('Optional')} htmlFor="ni-bar">
             <Input id="ni-bar" mono value={barcode} onChange={(e) => setBarcode(e.target.value.trim())} />
           </Field>
         </div>

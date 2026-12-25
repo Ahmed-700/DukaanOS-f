@@ -11,19 +11,21 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { api, ApiError } from '../lib/apiClient';
 import { formatMinor, formatMoney, setCurrency, toMinor } from '../lib/currency';
 import { formatDue } from '../lib/dueDates';
-import { fullDate, relativeDay, shortDate } from '../lib/dates';
+import { fullDate, relativeDay, shortDate, dateLocale } from '../lib/dates';
 import type { CompressedImage } from '../lib/imageCompressor';
 import { copyText } from '../lib/share';
 import type { PublicRecordResponse } from '../types/api';
+import { LanguagePicker } from '../components/ui/LanguagePicker';
+import { ps, t } from '../i18n';
 
-const LABEL: Record<string, string> = { credit: 'Purchase on credit', payment: 'Payment', refund: 'Credit note', reversal: 'Reversal', adjustment: 'Adjustment' };
+const LABEL: Record<string, string> = { credit: t('Purchase on credit'), payment: t('Payment'), refund: t('Credit note'), reversal: t('Reversal'), adjustment: t('Adjustment') };
 
 /** "2d 23h left" / "5 hours left" / "12 min left" */
 function timeLeft(ms: number) {
   const h = ms / 3_600_000;
   if (h >= 24) return `${Math.floor(h / 24)}d ${Math.floor(h % 24)}h left`;
-  if (h >= 1) return `${Math.floor(h)} hour${Math.floor(h) === 1 ? '' : 's'} left`;
-  return `${Math.max(1, Math.ceil(ms / 60_000))} min left`;
+  if (h >= 1) return `${Math.floor(h)} hour${Math.floor(h) === 1 ? '' : ps()} left`;
+  return t('{a} min left', { a: Math.max(1, Math.ceil(ms / 60_000)) });
 }
 
 /**
@@ -69,12 +71,13 @@ export default function PublicRecordPage() {
         <div className="grid size-8 place-items-center rounded-md bg-primary text-white">
           <Store className="size-4" />
         </div>
-        <p className="flex-1 truncate text-lg font-semibold">{q.data?.shop_name ?? 'DukaanOS'}</p>
+        <p className="flex-1 truncate text-lg font-semibold">{q.data?.shop_name ?? t('DukaanOS')}</p>
         {q.data && !expired && (
           <Pill tone={remaining < 12 * 3_600_000 ? 'amber' : 'muted'}>
             <Clock className="size-3" /> {timeLeft(remaining)}
           </Pill>
         )}
+        <LanguagePicker compact />
         <ThemeToggle />
       </header>
 
@@ -87,11 +90,11 @@ export default function PublicRecordPage() {
         ) : expired ? (
           <Card className="animate-rise-in py-10 text-center">
             <Hourglass className="mx-auto mb-3 size-10 text-ink-muted" />
-            <h1 className="font-display text-2xl">This link has expired</h1>
-            <p className="mx-auto mt-2 max-w-xs text-sm text-ink-muted">For your privacy, record links only work for a few days. Ask the shop to send you a new one.</p>
+            <h1 className="font-display text-2xl">{t('This link has expired')}</h1>
+            <p className="mx-auto mt-2 max-w-xs text-sm text-ink-muted">{t('For your privacy, record links only work for a few days. Ask the shop to send you a new one.')}</p>
           </Card>
         ) : q.isError || !q.data ? (
-          <Card className="text-center text-sm text-rose">{(q.error as Error)?.message ?? 'Could not open this record'}</Card>
+          <Card className="text-center text-sm text-rose">{(q.error as Error)?.message ?? t('Could not open this record')}</Card>
         ) : (
           <RecordBody data={q.data} onPay={() => setPayOpen(true)} canPay={canPay} />
         )}
@@ -101,7 +104,7 @@ export default function PublicRecordPage() {
         <div className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card px-4 py-3">
           <div className="mx-auto max-w-md">
             <Button block size="lg" variant="cash" icon={<Wallet className="size-5" />} onClick={() => setPayOpen(true)}>
-              Pay Now · {formatMoney(q.data!.current_balance)}
+              {t('Pay Now ·')}{' '}{formatMoney(q.data!.current_balance)}
             </Button>
           </div>
         </div>
@@ -118,9 +121,9 @@ export default function PublicRecordPage() {
       )}
 
       <footer className={`py-4 text-center text-xs text-ink-muted ${canPay ? 'pb-28' : ''}`}>
-        Read-only record · powered by DukaanOS ·{' '}
+        {t('Read-only record · powered by DukaanOS ·')}{' '}
         <Link to="/privacy" className="underline">
-          Privacy
+          {t('Privacy')}
         </Link>
       </footer>
     </div>
@@ -135,34 +138,34 @@ function RecordBody({ data, onPay, canPay }: { data: PublicRecordResponse; onPay
     <>
       {/* Summary */}
       <Card className="animate-rise-in">
-        <p className="text-xs font-semibold text-ink-muted">Account of</p>
+        <p className="text-xs font-semibold text-ink-muted">{t('Account of')}</p>
         <h1 className="font-display text-2xl">{data.customer_name}</h1>
 
         <div className={`mt-4 rounded-md p-4 ${bal > 0 ? 'bg-rose-tint text-on-rose-tint' : 'bg-cash-tint text-on-cash-tint'}`}>
-          <p className="text-sm font-semibold">{bal > 0 ? 'Balance due' : bal < 0 ? 'Advance with shop' : 'All settled'}</p>
+          <p className="text-sm font-semibold">{bal > 0 ? t('Balance due') : bal < 0 ? t('Advance with shop') : t('All settled')}</p>
           <p className="num text-4xl font-bold tracking-[-0.5px]">{formatMinor(Math.abs(bal))}</p>
-          {bal > 0 && data.due_date && <p className="mt-1 text-sm font-semibold">Please pay by {formatDue(data.due_date)}</p>}
+          {bal > 0 && data.due_date && <p className="mt-1 text-sm font-semibold">{t('Please pay by')}{' '}{formatDue(data.due_date)}</p>}
         </div>
 
         <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
           <div className="rounded bg-muted p-3">
-            <dt className="text-xs text-ink-muted">Total amount</dt>
+            <dt className="text-xs text-ink-muted">{t('Total amount')}</dt>
             <dd className="num font-semibold">{formatMoney(data.summary.billed)}</dd>
           </div>
           <div className="rounded bg-muted p-3">
-            <dt className="text-xs text-ink-muted">Amount paid</dt>
+            <dt className="text-xs text-ink-muted">{t('Amount paid')}</dt>
             <dd className="num font-semibold text-cash dark:text-cash-accent">{formatMinor(paid)}</dd>
           </div>
         </dl>
         {pending > 0 && (
           <p className="mt-2 rounded bg-amber-tint p-2.5 text-sm text-on-amber-tint">
-            <b className="num">{formatMinor(pending)}</b> sent by you is waiting for the shop to confirm.
+            <b className="num">{formatMinor(pending)}</b>{' '}{t('sent by you is waiting for the shop to confirm.')}
           </p>
         )}
 
         {canPay && (
           <Button block size="lg" variant="cash" className="mt-4" icon={<Wallet className="size-5" />} onClick={onPay}>
-            Pay Now
+            {t('Pay Now')}
           </Button>
         )}
       </Card>
@@ -170,7 +173,7 @@ function RecordBody({ data, onPay, canPay }: { data: PublicRecordResponse; onPay
       {/* Uploads via this link */}
       {data.proofs.length > 0 && (
         <Card>
-          <h2 className="mb-2 text-base font-semibold">Your payment receipts</h2>
+          <h2 className="mb-2 text-base font-semibold">{t('Your payment receipts')}</h2>
           <ul className="space-y-2 text-sm">
             {data.proofs.map((p, i) => (
               <li key={i} className="flex items-center justify-between">
@@ -178,7 +181,7 @@ function RecordBody({ data, onPay, canPay }: { data: PublicRecordResponse; onPay
                 <span className="flex items-center gap-2">
                   <span className="num font-semibold">{p.claimed_amount ? formatMoney(p.claimed_amount) : '—'}</span>
                   <Pill tone={p.status === 'approved' ? 'cash' : p.status === 'rejected' ? 'rose' : 'amber'}>
-                    {p.status === 'pending' ? 'Waiting for shop' : p.status === 'approved' ? 'Confirmed' : 'Not accepted'}
+                    {p.status === 'pending' ? t('Waiting for shop') : p.status === 'approved' ? t('Confirmed') : t('Not accepted')}
                   </Pill>
                 </span>
               </li>
@@ -189,14 +192,14 @@ function RecordBody({ data, onPay, canPay }: { data: PublicRecordResponse; onPay
 
       {/* Statement period or recent history */}
       <Card>
-        <h2 className="text-base font-semibold">{data.period ? 'Statement' : 'Recent history'}</h2>
+        <h2 className="text-base font-semibold">{data.period ? t('Statement') : t('Recent history')}</h2>
         {data.period && (
           <>
             <p className="text-xs text-ink-muted">
-              {data.period.from ? shortDate(data.period.from) : 'Start'} – {data.period.to ? fullDate(data.period.to) : 'today'}
+              {data.period.from ? shortDate(data.period.from) : t('Start')} – {data.period.to ? fullDate(data.period.to) : 'today'}
             </p>
             <div className="mt-2 flex justify-between rounded bg-muted px-3 py-2 text-sm">
-              <span>Opening balance</span>
+              <span>{t('Opening balance')}</span>
               <span className="num font-semibold">{formatMoney(data.period.opening_balance)}</span>
             </div>
           </>
@@ -220,16 +223,16 @@ function RecordBody({ data, onPay, canPay }: { data: PublicRecordResponse; onPay
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-ink-muted">No entries {data.period ? 'in this period' : 'yet'}.</p>
+          <p className="mt-2 text-sm text-ink-muted">{t('No entries')}{' '}{data.period ? t('in this period') : 'yet'}.</p>
         )}
         {data.period && (
           <div className="mt-1 flex justify-between rounded bg-muted px-3 py-2 text-sm font-semibold">
-            <span>Closing balance</span>
+            <span>{t('Closing balance')}</span>
             <span className="num">{formatMoney(data.period.closing_balance)}</span>
           </div>
         )}
       </Card>
-      <p className="text-center text-xs text-ink-muted">Link valid until {new Date(data.expires_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p>
+      <p className="text-center text-xs text-ink-muted">{t('Link valid until')}{' '}{new Date(data.expires_at).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p>
     </>
   );
 }
@@ -274,8 +277,8 @@ function PaySheet({
   };
 
   const submit = async () => {
-    if (!img) return setError('Add a photo of your payment receipt');
-    if (!(toMinor(amount || '0') > 0)) return setError('Enter the amount you paid');
+    if (!img) return setError(t('Add a photo of your payment receipt'));
+    if (!(toMinor(amount || '0') > 0)) return setError(t('Enter the amount you paid'));
     setBusy(true);
     setError(null);
     try {
@@ -300,15 +303,15 @@ function PaySheet({
       open={open}
       onClose={onClose}
       dismissible={!busy}
-      title={done ? undefined : 'Pay Now'}
+      title={done ? undefined : t('Pay Now')}
       footer={
         done ? (
           <Button block size="lg" onClick={onClose}>
-            Done
+            {t('Done')}
           </Button>
         ) : (
           <Button block size="lg" variant="cash" loading={busy} onClick={() => void submit()}>
-            Send receipt to shop
+            {t('Send receipt to shop')}
           </Button>
         )
       }
@@ -316,9 +319,9 @@ function PaySheet({
       {done ? (
         <div className="py-6 text-center">
           <CheckCircle2 className="mx-auto mb-3 size-12 text-cash-accent" />
-          <p className="text-lg font-semibold">Receipt sent</p>
+          <p className="text-lg font-semibold">{t('Receipt sent')}</p>
           <p className="mx-auto mt-1 max-w-xs text-sm text-ink-muted">
-            {data.shop_name} will check it and update your balance. You can see the status on this page.
+            {data.shop_name}{' '}{t('will check it and update your balance. You can see the status on this page.')}
           </p>
         </div>
       ) : (
@@ -327,7 +330,7 @@ function PaySheet({
           <section>
             <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <span className="grid size-6 place-items-center rounded-full bg-primary text-xs text-white">1</span>
-              Transfer {bal > 0 ? <span className="num">{formatMinor(bal)}</span> : 'the amount'} to
+              {t('Transfer')}{' '}{bal > 0 ? <span className="num">{formatMinor(bal)}</span> : t('the amount')}{' '}{t('to')}
             </p>
             {data.bank_name && data.account_number ? (
               <dl className="space-y-2 text-sm">
@@ -349,7 +352,7 @@ function PaySheet({
                 ))}
               </dl>
             ) : (
-              <p className="rounded bg-muted p-3 text-sm text-ink-muted">Ask the shop for their bank details.</p>
+              <p className="rounded bg-muted p-3 text-sm text-ink-muted">{t('Ask the shop for their bank details.')}</p>
             )}
           </section>
 
@@ -357,24 +360,24 @@ function PaySheet({
           <section>
             <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <span className="grid size-6 place-items-center rounded-full bg-primary text-xs text-white">2</span>
-              Add a photo of your payment receipt
+              {t('Add a photo of your payment receipt')}
             </p>
             {img ? (
               <div className="relative overflow-hidden rounded-md border border-line bg-muted">
-                <img src={img.url} alt="Your payment receipt" className="mx-auto max-h-60 w-auto object-contain" />
+                <img src={img.url} alt={t('Your payment receipt')} className="mx-auto max-h-60 w-auto object-contain" />
                 <button
                   type="button"
                   onClick={() => {
                     img.revoke();
                     setImg(null);
                   }}
-                  className="absolute right-2 top-2 rounded-full bg-card px-3 py-1 text-xs font-semibold shadow"
+                  className="absolute end-2 top-2 rounded-full bg-card px-3 py-1 text-xs font-semibold shadow"
                 >
-                  Change photo
+                  {t('Change photo')}
                 </button>
               </div>
             ) : (
-              <PhotoSourcePicker label="Take a photo of the receipt, or pick it from your gallery" onConfirm={setImg} />
+              <PhotoSourcePicker label={t('Take a photo of the receipt, or pick it from your gallery')} onConfirm={setImg} />
             )}
           </section>
 
@@ -382,10 +385,10 @@ function PaySheet({
           <section className="space-y-3">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <span className="grid size-6 place-items-center rounded-full bg-primary text-xs text-white">3</span>
-              Confirm the amount you paid
+              {t('Confirm the amount you paid')}
             </p>
             <NumericKeypadInput tone="cash" value={amount} onChange={setAmount} />
-            <Input placeholder="Note (optional), e.g. transaction ID" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+            <Input placeholder={t('Note (optional), e.g. transaction ID')} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
           </section>
 
           {error && (
@@ -393,7 +396,7 @@ function PaySheet({
               {error}
             </p>
           )}
-          <p className="text-xs text-ink-muted">Your balance changes only after the shop confirms the payment.</p>
+          <p className="text-xs text-ink-muted">{t('Your balance changes only after the shop confirms the payment.')}</p>
         </div>
       )}
     </BottomSheet>

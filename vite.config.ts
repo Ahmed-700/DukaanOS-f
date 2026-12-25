@@ -18,6 +18,8 @@ export default defineConfig({
       injectRegister: false,
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,wav,woff2}'],
+        // The Urdu font (~300 KB) is cached by the service worker only for people who pick Urdu.
+        globIgnores: ['**/noto-nastaliq-*'],
       },
       devOptions: { enabled: true, type: 'module', navigateFallback: 'index.html' },
       manifest: {

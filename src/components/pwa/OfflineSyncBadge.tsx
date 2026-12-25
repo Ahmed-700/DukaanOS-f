@@ -5,6 +5,7 @@ import { flush } from '../../db/syncEngine';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useSyncStatus } from '../../hooks/useSyncStatus';
 import { SyncReviewSheet } from './SyncReviewSheet';
+import { t } from '../../i18n';
 
 /** Amber = queued offline, rose = needs review, nothing when fully synced and online. */
 export function OfflineSyncBadge() {
@@ -27,28 +28,28 @@ export function OfflineSyncBadge() {
     tone = 'bg-rose-tint text-on-rose-tint';
     content = (
       <>
-        <TriangleAlert className="size-3.5" /> {conflicts.length} to review
+        <TriangleAlert className="size-3.5" /> {conflicts.length}{' '}{t('to review')}
       </>
     );
   } else if (!online) {
     tone = 'bg-amber-tint text-on-amber-tint';
     content = (
       <>
-        <CloudOff className="size-3.5" /> {pending ? `${pending} queued` : 'Offline'}
+        <CloudOff className="size-3.5" /> {pending ? `${pending} queued` : t('Offline')}
       </>
     );
   } else if (pending) {
     tone = 'bg-amber-tint text-on-amber-tint';
     content = (
       <>
-        {syncing ? <RefreshCw className="size-3.5 animate-spin" /> : <CloudUpload className="size-3.5" />} {pending} queued
+        {syncing ? <RefreshCw className="size-3.5 animate-spin" /> : <CloudUpload className="size-3.5" />} {pending}{' '}{t('queued')}
       </>
     );
   }
   if (!content) {
     return (
       <span className="hidden h-7 items-center gap-1 rounded-full bg-cash-tint px-2.5 text-xs font-semibold text-on-cash-tint sm:inline-flex">
-        <Wifi className="size-3.5" /> Synced
+        <Wifi className="size-3.5" />{' '}{t('Synced')}
       </span>
     );
   }

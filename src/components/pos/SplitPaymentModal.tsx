@@ -3,6 +3,7 @@ import { formatMinor, toMinor } from '../../lib/currency';
 import { BottomSheet } from '../ui/BottomSheet';
 import { NumericKeypadInput } from '../ui/NumericKeypadInput';
 import { Button } from '../ui/primitives';
+import { t } from '../../i18n';
 
 export interface SplitResult {
   cashMinor: number;
@@ -45,33 +46,33 @@ export function SplitPaymentModal({
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Split payment"
+      title={t('Split payment')}
       footer={
         needsCustomer ? (
           <Button block size="lg" variant="rose" onClick={onPickCustomer}>
-            Choose customer for {formatMinor(remainder)} khata
+            {t('Choose customer for')}{' '}{formatMinor(remainder)}{' '}{t('khata')}
           </Button>
         ) : (
           <Button block size="lg" disabled={over || cashMinor + bankMinor === 0} onClick={() => onConfirm({ cashMinor, bankMinor, creditMinor: Math.max(0, remainder) })}>
-            Record sale
+            {t('Record sale')}
           </Button>
         )
       }
     >
       <div className="space-y-4">
         <div className="flex items-baseline justify-between rounded bg-muted p-3">
-          <span className="font-semibold">Bill total</span>
+          <span className="font-semibold">{t('Bill total')}</span>
           <span className="num text-xl font-bold">{formatMinor(totalMinor)}</span>
         </div>
-        <NumericKeypadInput autoFocus label="Cash received" tone="cash" value={cash} onChange={setCash} />
+        <NumericKeypadInput autoFocus label={t('Cash received')} tone="cash" value={cash} onChange={setCash} />
         <NumericKeypadInput
-          label="Bank transfer"
+          label={t('Bank transfer')}
           value={bank}
           onChange={setBank}
           quickAmounts={cashMinor > 0 && totalMinor - cashMinor > 0 ? [(totalMinor - cashMinor) / 100] : undefined}
         />
         <div className={`flex items-baseline justify-between rounded p-3 ${over ? 'bg-rose-tint text-on-rose-tint' : remainder > 0 ? 'bg-amber-tint text-on-amber-tint' : 'bg-cash-tint text-on-cash-tint'}`}>
-          <span className="font-semibold">{over ? 'More than the bill' : remainder > 0 ? 'Goes on khata' : 'Fully paid'}</span>
+          <span className="font-semibold">{over ? t('More than the bill') : remainder > 0 ? t('Goes on khata') : t('Fully paid')}</span>
           <span className="num text-lg font-bold">{formatMinor(Math.abs(remainder))}</span>
         </div>
       </div>

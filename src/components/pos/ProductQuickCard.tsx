@@ -1,13 +1,14 @@
 import { formatMoney, formatQty, toMinor } from '../../lib/currency';
 import type { Product } from '../../types/database';
+import { t } from '../../i18n';
 
 export function StockBadge({ p }: { p: Product }) {
   const qty = toMinor(p.stock_qty);
   const low = qty <= toMinor(p.low_stock_threshold);
-  if (qty <= 0) return <span className="rounded-full bg-rose-tint px-2 py-0.5 text-[0.6875rem] font-semibold text-on-rose-tint">Out</span>;
+  if (qty <= 0) return <span className="rounded-full bg-rose-tint px-2 py-0.5 text-[0.6875rem] font-semibold text-on-rose-tint">{t('Out')}</span>;
   return (
     <span className={`num rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${low ? 'bg-rose-tint text-on-rose-tint' : 'bg-cash-tint text-on-cash-tint'}`}>
-      {formatQty(p.stock_qty)} {low ? 'left' : 'in stock'}
+      {formatQty(p.stock_qty)} {low ? 'left' : t('in stock')}
     </span>
   );
 }
@@ -19,7 +20,7 @@ export function ProductQuickCard({ p, inCartQty, onAdd }: { p: Product; inCartQt
       type="button"
       onClick={onAdd}
       aria-label={`Add ${p.name}, ${formatMoney(p.sale_price)}`}
-      className={`pressable relative flex min-h-28 flex-col items-start justify-between rounded-md border bg-card p-3 text-left hover:bg-muted/50 ${
+      className={`pressable relative flex min-h-28 flex-col items-start justify-between rounded-md border bg-card p-3 text-start hover:bg-muted/50 ${
         inCartQty ? 'border-primary ring-1 ring-primary' : 'border-line'
       }`}
     >

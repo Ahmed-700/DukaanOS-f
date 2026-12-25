@@ -14,6 +14,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { NumericKeypadInput } from '../ui/NumericKeypadInput';
 import { Button, Field, Input, SegmentedControl } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
+import { t } from '../../i18n';
 
 /** "You Gave" (credit, +balance) / "You Got" (payment, −balance). Queued via the outbox. */
 export function KhataEntryModal({
@@ -57,7 +58,7 @@ export function KhataEntryModal({
 
   const save = async () => {
     if (!(minor > 0)) {
-      setError('Enter an amount');
+      setError(t('Enter an amount'));
       return;
     }
     setSaving(true);
@@ -106,7 +107,7 @@ export function KhataEntryModal({
             }
           : d,
       );
-      toast.success(kind === 'credit' ? `Recorded: you gave ${formatMinor(minor)}` : `Recorded: you got ${formatMinor(minor)}`);
+      toast.success(kind === 'credit' ? t('Recorded: you gave {a}', { a: formatMinor(minor) }) : t('Recorded: you got {a}', { a: formatMinor(minor) }));
       onClose();
     } finally {
       setSaving(false);
@@ -119,17 +120,17 @@ export function KhataEntryModal({
       open={open}
       onClose={onClose}
       dismissible={!saving}
-      title={isCredit ? `You gave ${customer.name}` : `You got from ${customer.name}`}
+      title={isCredit ? t('You gave {a}', { a: customer.name }) : t('You got from {a}', { a: customer.name })}
       footer={
         <Button block size="lg" variant={isCredit ? 'rose' : 'cash'} loading={saving} onClick={() => void save()}>
-          {isCredit ? 'Save credit' : 'Save payment'}
+          {isCredit ? t('Save credit') : t('Save payment')}
         </Button>
       }
     >
       <div className="space-y-4">
         <NumericKeypadInput
           autoFocus
-          label="Amount"
+          label={t('Amount')}
           value={amount}
           onChange={(v) => {
             setAmount(v);
@@ -142,32 +143,32 @@ export function KhataEntryModal({
         {error && <p className="-mt-2 text-xs font-semibold text-rose">{error}</p>}
 
         {!isCredit && (
-          <Field label="Received as">
+          <Field label={t('Received as')}>
             <SegmentedControl
               value={method}
               onChange={setMethod}
               options={[
-                { value: 'cash', label: <><Banknote className="size-4" /> Cash</> },
-                { value: 'bank', label: <><Landmark className="size-4" /> Bank transfer</> },
+                { value: 'cash', label: <><Banknote className="size-4" />{' '}{t('Cash')}</> },
+                { value: 'bank', label: <><Landmark className="size-4" />{' '}{t('Bank transfer')}</> },
               ]}
             />
           </Field>
         )}
 
         <div className={`flex items-center justify-between rounded p-3 text-sm ${overLimit ? 'bg-rose-tint text-on-rose-tint' : 'bg-muted'}`}>
-          <span className="font-semibold">{overLimit ? 'Over credit limit: owner PIN needed' : 'Balance after'}</span>
+          <span className="font-semibold">{overLimit ? t('Over credit limit: owner PIN needed') : t('Balance after')}</span>
           <span className="num font-semibold">{formatMinor(after)}</span>
         </div>
         {limit > 0 && (
           <p className="num -mt-2 text-xs text-ink-muted">
-            Credit limit {formatMinor(limit)} · current {formatMinor(balance)}
+            {t('Credit limit')}{' '}{formatMinor(limit)}{' '}{t('· current')}{' '}{formatMinor(balance)}
           </p>
         )}
 
         {isCredit && <DueDatePicker value={dueDate} onChange={setDueDate} />}
 
-        <Field label="Note" hint="Optional" htmlFor="k-note">
-          <Input id="k-note" maxLength={200} placeholder={isCredit ? 'e.g. Atta 10kg + Oil 2L' : 'e.g. Part payment'} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Field label={t('Note')} hint={t('Optional')} htmlFor="k-note">
+          <Input id="k-note" maxLength={200} placeholder={isCredit ? t('e.g. Atta 10kg + Oil 2L') : t('e.g. Part payment')} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </div>
     </BottomSheet>

@@ -11,6 +11,7 @@ import { useAuth } from '../hooks/useAuth';
 import { api, ApiError } from '../lib/apiClient';
 import { reminderMessage } from '../lib/whatsapp';
 import { bankFieldsSchema, fieldErrors, personNameSchema, pinSchema } from '../lib/validators';
+import { t } from '../i18n';
 
 const Step1 = z.object({
   name: z.string().trim().min(2, 'Shop name is too short').max(80),
@@ -54,7 +55,7 @@ export default function OnboardingPage() {
           ...bankFieldsSchema.parse(bank),
         },
       });
-      if (pin) await api('/pin', { body: { pin } }).catch(() => toast.warning('Shop created. Set your PIN in Settings'));
+      if (pin) await api('/pin', { body: { pin } }).catch(() => toast.warning(t('Shop created. Set your PIN in Settings')));
       await qc.invalidateQueries({ queryKey: ['me'] });
       toast.success(`${s1.name.trim()} is open!`);
       navigate('/', { replace: true });
@@ -73,14 +74,14 @@ export default function OnboardingPage() {
         <div className="grid size-8 place-items-center rounded-md bg-primary text-white">
           <Store className="size-4" />
         </div>
-        <p className="flex-1 text-lg font-semibold">DukaanOS</p>
+        <p className="flex-1 text-lg font-semibold">{t('DukaanOS')}</p>
         <ThemeToggle />
       </header>
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-6">
         <Card className="animate-rise-in md:p-6">
           <div className="flex items-center justify-between">
-            <h1 className="font-display text-2xl">{step === 1 ? '2-Step Shop Setup' : 'Bank transfer details'}</h1>
-            <Pill tone="primary">Step {step}/2</Pill>
+            <h1 className="font-display text-2xl">{step === 1 ? t('2-Step Shop Setup') : t('Bank transfer details')}</h1>
+            <Pill tone="primary">{t('Step')}{' '}{step}/2</Pill>
           </div>
 
           {step === 1 ? (
@@ -91,26 +92,26 @@ export default function OnboardingPage() {
                 next();
               }}
             >
-              <Field label="Shop name" error={errors?.name} htmlFor="o-name">
-                <Input id="o-name" autoFocus value={s1.name} maxLength={80} placeholder="e.g. Sharma Kiryana & General Store" onChange={(e) => setS1({ ...s1, name: e.target.value })} invalid={!!errors?.name} />
+              <Field label={t('Shop name')} error={errors?.name} htmlFor="o-name">
+                <Input id="o-name" autoFocus value={s1.name} maxLength={80} placeholder={t('e.g. Sharma Kiryana & General Store')} onChange={(e) => setS1({ ...s1, name: e.target.value })} invalid={!!errors?.name} />
               </Field>
               <SegmentedControl
                 value={shopType}
                 onChange={setShopType}
                 options={[
-                  { value: 'kirana', label: <><ShoppingBasket className="size-4" /> Kiryana</> },
-                  { value: 'medical', label: <><PillIcon className="size-4" /> Medical</> },
-                  { value: 'general', label: 'General' },
+                  { value: 'kirana', label: <><ShoppingBasket className="size-4" />{' '}{t('Kiryana')}</> },
+                  { value: 'medical', label: <><PillIcon className="size-4" />{' '}{t('Medical')}</> },
+                  { value: 'general', label: t('General') },
                 ]}
               />
-              <Field label="Your name" hint="Optional" error={errors?.display_name} htmlFor="o-owner">
+              <Field label={t('Your name')} hint={t('Optional')} error={errors?.display_name} htmlFor="o-owner">
                 <Input id="o-owner" autoComplete="name" value={s1.display_name} maxLength={60} onChange={(e) => setS1({ ...s1, display_name: e.target.value })} invalid={!!errors?.display_name} />
               </Field>
-              <Field label="Opening cash float" hint="Cash kept in the drawer each morning" error={errors?.opening_float} htmlFor="o-float">
+              <Field label={t('Opening cash float')} hint={t('Cash kept in the drawer each morning')} error={errors?.opening_float} htmlFor="o-float">
                 <Input id="o-float" mono inputMode="decimal" placeholder="2000" value={s1.opening_float} onChange={(e) => setS1({ ...s1, opening_float: sanitizeAmount(e.target.value) })} />
               </Field>
               <Button type="submit" block size="lg" icon={<ArrowRight className="size-5" />}>
-                Next
+                {t('Next')}
               </Button>
             </form>
           ) : (
@@ -121,37 +122,37 @@ export default function OnboardingPage() {
                 void finish();
               }}
             >
-              <p className="text-sm text-ink-muted">Customers see these in payment reminders so they can transfer straight to your account.</p>
-              <Field label="Bank name" error={errors?.bank_name} htmlFor="o-bank">
-                <Input id="o-bank" autoFocus placeholder="e.g. Meezan Bank" value={bank.bank_name} onChange={(e) => setBank({ ...bank, bank_name: e.target.value })} invalid={!!errors?.bank_name} />
+              <p className="text-sm text-ink-muted">{t('Customers see these in payment reminders so they can transfer straight to your account.')}</p>
+              <Field label={t('Bank name')} error={errors?.bank_name} htmlFor="o-bank">
+                <Input id="o-bank" autoFocus placeholder={t('e.g. Meezan Bank')} value={bank.bank_name} onChange={(e) => setBank({ ...bank, bank_name: e.target.value })} invalid={!!errors?.bank_name} />
               </Field>
-              <Field label="Account number / IBAN" error={errors?.account_number} htmlFor="o-acc">
-                <Input id="o-acc" mono placeholder="PK36 MEZN 0000 0000 0000 0000" value={bank.account_number} onChange={(e) => setBank({ ...bank, account_number: e.target.value.toUpperCase() })} invalid={!!errors?.account_number} />
+              <Field label={t('Account number / IBAN')} error={errors?.account_number} htmlFor="o-acc">
+                <Input id="o-acc" mono placeholder={t('PK36 MEZN 0000 0000 0000 0000')} value={bank.account_number} onChange={(e) => setBank({ ...bank, account_number: e.target.value.toUpperCase() })} invalid={!!errors?.account_number} />
               </Field>
-              <Field label="Account title" error={errors?.account_name} htmlFor="o-title">
-                <Input id="o-title" placeholder="Name on the account" value={bank.account_name} onChange={(e) => setBank({ ...bank, account_name: e.target.value })} invalid={!!errors?.account_name} />
+              <Field label={t('Account title')} error={errors?.account_name} htmlFor="o-title">
+                <Input id="o-title" placeholder={t('Name on the account')} value={bank.account_name} onChange={(e) => setBank({ ...bank, account_name: e.target.value })} invalid={!!errors?.account_name} />
               </Field>
-              <Field label="Counter PIN" hint="Recommended · 4–6 digits" error={errors?.pin} htmlFor="o-pin">
+              <Field label={t('Counter PIN')} hint={t('Recommended · 4–6 digits')} error={errors?.pin} htmlFor="o-pin">
                 <Input id="o-pin" type="password" inputMode="numeric" mono autoComplete="off" className="tracking-[0.4em]" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} invalid={!!errors?.pin} />
               </Field>
               {bank.bank_name && bank.account_number && (
                 <div className="rounded-md bg-[#e7ffdb] p-3 text-[0.8125rem] leading-5 text-slate-900 dark:bg-[#005c4b] dark:text-slate-50">
-                  <pre className="whitespace-pre-wrap break-words font-sans">{reminderMessage({ shop: { name: s1.name || 'Your shop', ...bank }, customerName: 'Ramesh', balance: '2450' })}</pre>
+                  <pre className="whitespace-pre-wrap break-words font-sans">{reminderMessage({ shop: { name: s1.name || t('Your shop'), ...bank }, customerName: 'Ramesh', balance: '2450' })}</pre>
                 </div>
               )}
               <div className="grid grid-cols-[auto_1fr] gap-2">
                 <Button variant="secondary" size="lg" onClick={() => setStep(1)}>
-                  Back
+                  {t('Back')}
                 </Button>
                 <Button type="submit" variant="cash" size="lg" loading={busy} icon={<ArrowRight className="size-5" />}>
-                  Finish &amp; Open Shop
+                  {t('Finish & Open Shop')}
                 </Button>
               </div>
             </form>
           )}
         </Card>
         <button type="button" onClick={() => void signOut()} className="mx-auto mt-4 block text-sm font-semibold text-ink-muted">
-          Use a different account
+          {t('Use a different account')}
         </button>
       </main>
     </div>

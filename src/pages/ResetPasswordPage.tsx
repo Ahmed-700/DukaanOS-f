@@ -6,6 +6,7 @@ import { Button, Card, Field } from '../components/ui/primitives';
 import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../hooks/useAuth';
 import { initialAuthUrlParams, supabase } from '../lib/supabaseClient';
+import { t } from '../i18n';
 
 /**
  * Opened from the "Reset password" email. Supabase signs the user in with a short-lived
@@ -46,7 +47,7 @@ export default function ResetPasswordPage() {
         if (error.code === 'weak_password') return setErrors({ password: 'Password is too weak. Follow all the rules below.' });
         throw error;
       }
-      toast.success('Password updated. You’re signed in');
+      toast.success(t('Password updated. You’re signed in'));
       navigate('/', { replace: true });
     } catch (e) {
       setErrors({ form: (e as Error).message || 'Could not update password. Try again.' });
@@ -61,29 +62,29 @@ export default function ResetPasswordPage() {
         <div className="grid size-8 place-items-center rounded-md bg-primary text-white">
           <Store className="size-4" />
         </div>
-        <p className="text-lg font-semibold">DukaanOS</p>
+        <p className="text-lg font-semibold">{t('DukaanOS')}</p>
       </header>
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-6">
         {linkError ? (
           <Card className="animate-rise-in text-center md:p-6">
             <CircleAlert className="mx-auto mb-3 size-10 text-rose" />
-            <h1 className="font-display text-2xl">Link didn’t work</h1>
+            <h1 className="font-display text-2xl">{t('Link didn’t work')}</h1>
             <p className="mt-2 text-sm text-ink-muted">{linkError}</p>
             <Link to="/login" className="mt-5 block">
               <Button block size="lg">
-                Back to sign in
+                {t('Back to sign in')}
               </Button>
             </Link>
           </Card>
         ) : !session ? (
           <div className="mt-24 text-center" role="status">
             <Loader2 className="mx-auto mb-3 size-8 animate-spin text-primary" />
-            <p className="font-semibold">Checking your reset link…</p>
+            <p className="font-semibold">{t('Checking your reset link…')}</p>
           </div>
         ) : (
           <Card className="animate-rise-in md:p-6">
-            <h1 className="font-display text-2xl">Choose a new password</h1>
-            <p className="mt-1 text-sm text-ink-muted">For {session.user.email}</p>
+            <h1 className="font-display text-2xl">{t('Choose a new password')}</h1>
+            <p className="mt-1 text-sm text-ink-muted">{t('For')}{' '}{session.user.email}</p>
             <form
               noValidate
               className="mt-5 space-y-4"
@@ -93,17 +94,17 @@ export default function ResetPasswordPage() {
               }}
             >
               <div>
-                <Field label="New password" error={errors.password} htmlFor="np">
+                <Field label={t('New password')} error={errors.password} htmlFor="np">
                   <PasswordInput id="np" autoFocus autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => setPassword(e.target.value)} />
                 </Field>
                 <PasswordChecklist password={password} />
               </div>
-              <Field label="Confirm new password" error={errors.confirm} htmlFor="np2">
+              <Field label={t('Confirm new password')} error={errors.confirm} htmlFor="np2">
                 <PasswordInput id="np2" autoComplete="new-password" value={confirm} invalid={!!errors.confirm} onChange={(e) => setConfirm(e.target.value)} />
               </Field>
               {errors.form && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{errors.form}</p>}
               <Button type="submit" block size="lg" loading={busy} icon={<KeyRound className="size-5" />}>
-                Update password
+                {t('Update password')}
               </Button>
             </form>
           </Card>

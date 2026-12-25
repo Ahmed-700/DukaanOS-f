@@ -10,6 +10,7 @@ import { STARTER_LISTS } from '../data/starterProducts';
 import { useProducts, useShop } from '../hooks/useShopData';
 import { api, ApiError } from '../lib/apiClient';
 import { FIELD_LABELS, FIELDS, guessMapping, readSpreadsheet, templateCsv, toImportRows, type ImportField, type ImportRowOut } from '../lib/productImport';
+import { t } from '../i18n';
 
 interface Preview {
   summary: { create: number; update: number; skip: number };
@@ -39,11 +40,11 @@ export default function ImportProductsPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        title="Import items"
-        subtitle="Add your whole list at once"
+        title={t('Import items')}
+        subtitle={t('Add your whole list at once')}
         action={
           <Button variant="secondary" icon={<ArrowLeft className="size-4" />} onClick={() => (step === 'source' || step === 'done' ? navigate('/stock') : setStep('source'))}>
-            Back
+            {t('Back')}
           </Button>
         }
       />
@@ -64,14 +65,14 @@ export default function ImportProductsPage() {
       {step === 'done' && (
         <Card className="text-center">
           <CheckCircle2 className="mx-auto mb-2 size-10 text-cash-accent" />
-          <p className="text-lg font-semibold">Items imported</p>
-          <p className="mt-1 text-sm text-ink-muted">They’re ready on the counter.</p>
+          <p className="text-lg font-semibold">{t('Items imported')}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t('They’re ready on the counter.')}</p>
           <div className="mt-4 flex justify-center gap-2">
             <Link to="/stock">
-              <Button>Go to Stock</Button>
+              <Button>{t('Go to Stock')}</Button>
             </Link>
             <Link to="/sale">
-              <Button variant="secondary">Open counter</Button>
+              <Button variant="secondary">{t('Open counter')}</Button>
             </Link>
           </div>
         </Card>
@@ -115,14 +116,14 @@ function SourceStep({ onFile, onStarter }: { onFile: (grid: string[][], name: st
         <div className="flex items-start gap-3">
           <FileSpreadsheet className="mt-0.5 size-6 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">From a file</p>
-            <p className="mt-0.5 text-sm text-ink-muted">Excel (.xlsx) or CSV, one item per row. Columns like name, price, cost, stock and barcode are matched for you.</p>
+            <p className="font-semibold">{t('From a file')}</p>
+            <p className="mt-0.5 text-sm text-ink-muted">{t('Excel (.xlsx) or CSV, one item per row. Columns like name, price, cost, stock and barcode are matched for you.')}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button icon={<Upload className="size-4" />} loading={reading} onClick={() => input.current?.click()}>
-                Choose file
+                {t('Choose file')}
               </Button>
               <Button variant="ghost" icon={<Download className="size-4" />} onClick={downloadTemplate}>
-                Download template
+                {t('Download template')}
               </Button>
             </div>
             <input
@@ -137,11 +138,11 @@ function SourceStep({ onFile, onStarter }: { onFile: (grid: string[][], name: st
         </div>
       </Card>
       <Card>
-        <button type="button" className="pressable flex w-full items-start gap-3 text-left" onClick={onStarter}>
+        <button type="button" className="pressable flex w-full items-start gap-3 text-start" onClick={onStarter}>
           <ListChecks className="mt-0.5 size-6 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">From a starter list</p>
-            <p className="mt-0.5 text-sm text-ink-muted">Tick the common items you sell and type your prices. Good for a new shop.</p>
+            <p className="font-semibold">{t('From a starter list')}</p>
+            <p className="mt-0.5 text-sm text-ink-muted">{t('Tick the common items you sell and type your prices. Good for a new shop.')}</p>
           </div>
         </button>
       </Card>
@@ -165,11 +166,11 @@ function MapStep({ grid, firstRow, fileName, onNext }: { grid: string[][]; first
       <Card>
         <p className="font-semibold">{fileName}</p>
         <p className="text-sm text-ink-muted">
-          {grid.slice(hasHeader ? 1 : 0).filter((r) => r.some((c) => c)).length} rows found. Check which column is which.
+          {grid.slice(hasHeader ? 1 : 0).filter((r) => r.some((c) => c)).length}{' '}{t('rows found. Check which column is which.')}
         </p>
         <label className="mt-3 flex items-center gap-2 text-sm font-semibold">
           <input type="checkbox" className="size-5 accent-primary" checked={hasHeader} onChange={(e) => setHasHeader(e.target.checked)} />
-          First row has the column names
+          {t('First row has the column names')}
         </label>
       </Card>
       <Card>
@@ -186,7 +187,7 @@ function MapStep({ grid, firstRow, fileName, onNext }: { grid: string[][]; first
                 value={mapping[f] ?? ''}
                 onChange={(e) => setMapping((m) => ({ ...m, [f]: e.target.value === '' ? undefined : Number(e.target.value) }))}
               >
-                <option value="">— Not in file —</option>
+                <option value="">{t('— Not in file —')}</option>
                 {Array.from({ length: cols }, (_, i) => (
                   <option key={i} value={i}>
                     {colName(i)}
@@ -199,7 +200,7 @@ function MapStep({ grid, firstRow, fileName, onNext }: { grid: string[][]; first
       </Card>
       {sample.length > 0 && ready && (
         <Card>
-          <p className="mb-2 text-sm font-semibold">First rows</p>
+          <p className="mb-2 text-sm font-semibold">{t('First rows')}</p>
           <ul className="space-y-1 text-sm">
             {sample.map((r, i) => (
               <li key={i} className="flex justify-between gap-3">
@@ -211,10 +212,10 @@ function MapStep({ grid, firstRow, fileName, onNext }: { grid: string[][]; first
         </Card>
       )}
       {mapping.stock_qty !== undefined && (
-        <p className="rounded bg-muted p-3 text-xs text-ink-muted">Stock from the file is used for new items only. Items you already have keep their current stock.</p>
+        <p className="rounded bg-muted p-3 text-xs text-ink-muted">{t('Stock from the file is used for new items only. Items you already have keep their current stock.')}</p>
       )}
       <Button block size="lg" disabled={!ready} onClick={() => onNext(toImportRows(grid, mapping, hasHeader, firstRow))}>
-        {ready ? 'Check rows' : 'Pick the name and sale price columns'}
+        {ready ? t('Check rows') : t('Pick the name and sale price columns')}
       </Button>
     </div>
   );
@@ -260,7 +261,7 @@ function StarterStep({ onNext }: { onNext: (rows: ImportRowOut[]) => void }) {
         onChange={setType}
         options={(Object.keys(STARTER_LISTS) as Array<keyof typeof STARTER_LISTS>).map((k) => ({ value: k, label: STARTER_LISTS[k].label.split(' ')[0]! }))}
       />
-      <p className="text-sm text-ink-muted">Tick what you sell, then type your sale price. Stock is optional.</p>
+      <p className="text-sm text-ink-muted">{t('Tick what you sell, then type your sale price. Stock is optional.')}</p>
       <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
         {items.map((it) => {
           const on = picked[it.name];
@@ -273,13 +274,13 @@ function StarterStep({ onNext }: { onNext: (rows: ImportRowOut[]) => void }) {
                   <span className="block truncate font-semibold">{it.name}</span>
                   <span className="text-xs text-ink-muted">
                     {it.category}
-                    {already && ' · already in your stock'}
+                    {already && t(' · already in your stock')}
                   </span>
                 </span>
               </label>
               {on && (
-                <div className="mt-2 grid grid-cols-2 gap-2 pl-8">
-                  <Field label="Sale price" htmlFor={`sp-${it.name}`}>
+                <div className="mt-2 grid grid-cols-2 gap-2 ps-8">
+                  <Field label={t('Sale price')} htmlFor={`sp-${it.name}`}>
                     <Input
                       id={`sp-${it.name}`}
                       mono
@@ -309,7 +310,7 @@ function StarterStep({ onNext }: { onNext: (rows: ImportRowOut[]) => void }) {
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-card p-3 pb-8 md:static md:border-0 md:bg-transparent md:p-0">
         <div className="mx-auto max-w-2xl">
           <Button block size="lg" disabled={!chosen.length || missingPrice > 0} onClick={next}>
-            {!chosen.length ? 'Tick some items' : missingPrice ? `Add prices for ${missingPrice} item(s)` : `Check ${chosen.length} item(s)`}
+            {!chosen.length ? t('Tick some items') : missingPrice ? t('Add prices for {a} item(s)', { a: missingPrice }) : `Check ${chosen.length} item(s)`}
           </Button>
         </div>
       </div>
@@ -376,12 +377,12 @@ function ReviewStep({ rows, onDone, onBack }: { rows: ImportRowOut[]; onDone: ()
       <Card>
         <p className="text-sm font-semibold text-rose">{error}</p>
         <Button className="mt-3" variant="secondary" onClick={onBack}>
-          Start again
+          {t('Start again')}
         </Button>
       </Card>
     );
   }
-  if (!preview) return <Card className="text-sm text-ink-muted">Checking {current.length} rows…</Card>;
+  if (!preview) return <Card className="text-sm text-ink-muted">{t('Checking')}{' '}{current.length}{' '}{t('rows…')}</Card>;
 
   const s = preview.summary;
   const writes = s.create + (onExisting === 'update' ? s.update : 0);
@@ -389,14 +390,14 @@ function ReviewStep({ rows, onDone, onBack }: { rows: ImportRowOut[]; onDone: ()
     <div className="space-y-3">
       <Card>
         <div className="grid grid-cols-3 gap-2 text-center">
-          <Stat label="New" value={s.create} tone="text-cash dark:text-cash-accent" />
-          <Stat label={onExisting === 'update' ? 'Update' : 'Skip'} value={s.update + s.skip} tone="text-primary" />
-          <Stat label="Need fixing" value={preview.errors.length} tone={preview.errors.length ? 'text-rose' : 'text-ink-muted'} />
+          <Stat label={t('New')} value={s.create} tone="text-cash dark:text-cash-accent" />
+          <Stat label={onExisting === 'update' ? t('Update') : t('Skip')} value={s.update + s.skip} tone="text-primary" />
+          <Stat label={t('Need fixing')} value={preview.errors.length} tone={preview.errors.length ? 'text-rose' : 'text-ink-muted'} />
         </div>
       </Card>
       {s.update + s.skip > 0 && (
         <Card>
-          <p className="mb-2 text-sm font-semibold">Items you already have ({s.update + s.skip})</p>
+          <p className="mb-2 text-sm font-semibold">{t('Items you already have (')}{s.update + s.skip})</p>
           <SegmentedControl
             value={onExisting}
             onChange={(v) => {
@@ -404,35 +405,35 @@ function ReviewStep({ rows, onDone, onBack }: { rows: ImportRowOut[]; onDone: ()
               void check(current, v);
             }}
             options={[
-              { value: 'update', label: 'Update prices' },
-              { value: 'skip', label: 'Leave as is' },
+              { value: 'update', label: t('Update prices') },
+              { value: 'skip', label: t('Leave as is') },
             ]}
           />
-          <p className="mt-2 text-xs text-ink-muted">Their stock is never changed by an import.</p>
+          <p className="mt-2 text-xs text-ink-muted">{t('Their stock is never changed by an import.')}</p>
         </Card>
       )}
       {preview.errors.length > 0 && (
         <Card>
           <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-rose">
-            <TriangleAlert className="size-4" /> These rows need fixing
+            <TriangleAlert className="size-4" />{' '}{t('These rows need fixing')}
           </p>
           <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
             {preview.errors.slice(0, 100).map((e, i) => (
               <li key={i} className="flex gap-2">
-                <span className="num shrink-0 text-ink-muted">Row {e.row}</span>
+                <span className="num shrink-0 text-ink-muted">{t('Row')}{' '}{e.row}</span>
                 <span>{e.message}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-ink-muted">Fix them in your file and choose it again, or import the rest without them.</p>
+          <p className="mt-2 text-xs text-ink-muted">{t('Fix them in your file and choose it again, or import the rest without them.')}</p>
           <Button className="mt-3" variant="secondary" block disabled={busy || preview.errors.length >= current.length} onClick={dropBadRows}>
-            Skip these rows
+            {t('Skip these rows')}
           </Button>
         </Card>
       )}
-      {hasCost && <p className="rounded bg-muted p-3 text-xs text-ink-muted">This file has cost prices. You may be asked for your PIN.</p>}
+      {hasCost && <p className="rounded bg-muted p-3 text-xs text-ink-muted">{t('This file has cost prices. You may be asked for your PIN.')}</p>}
       <Button block size="lg" variant="cash" loading={busy} disabled={preview.errors.length > 0 || writes === 0} onClick={() => void apply()}>
-        {preview.errors.length ? 'Fix or skip the rows above' : writes === 0 ? 'Nothing to import' : `Import ${writes} item(s)`}
+        {preview.errors.length ? t('Fix or skip the rows above') : writes === 0 ? t('Nothing to import') : `Import ${writes} item(s)`}
       </Button>
     </div>
   );

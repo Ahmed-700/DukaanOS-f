@@ -19,16 +19,17 @@ import { formatBytes, type CompressedImage } from '../lib/imageCompressor';
 import { uuid } from '../lib/validators';
 import type { ExpensesResponse } from '../types/api';
 import type { Expense } from '../types/database';
+import { t } from '../i18n';
 
 type Cat = Expense['category'];
 const CATS: Array<{ value: Cat | 'all'; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'supplier', label: 'Supplier' },
-  { value: 'rent', label: 'Rent' },
-  { value: 'utilities', label: 'Bills' },
-  { value: 'salary', label: 'Salary' },
-  { value: 'transport', label: 'Transport' },
-  { value: 'other', label: 'Other' },
+  { value: 'all', label: t('All') },
+  { value: 'supplier', label: t('Supplier') },
+  { value: 'rent', label: t('Rent') },
+  { value: 'utilities', label: t('Bills') },
+  { value: 'salary', label: t('Salary') },
+  { value: 'transport', label: t('Transport') },
+  { value: 'other', label: t('Other') },
 ];
 
 export default function ExpensesPage() {
@@ -46,26 +47,26 @@ export default function ExpensesPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title={can('expenses.view_all') ? 'Expenses' : 'My expenses'}
+        title={can('expenses.view_all') ? t('Expenses') : t('My expenses')}
         subtitle={
           <>
-            Last 30 days <span className="num font-semibold text-rose dark:text-rose-accent">{formatMinor(total)}</span>
+            {t('Last 30 days')}{' '}<span className="num font-semibold text-rose dark:text-rose-accent">{formatMinor(total)}</span>
           </>
         }
         action={
           <Button icon={<Plus className="size-5" />} onClick={() => setAdding(true)}>
-            <span className="hidden sm:inline">Add expense</span>
+            <span className="hidden sm:inline">{t('Add expense')}</span>
           </Button>
         }
       />
       <div className="mb-3">
-        <FilterPills label="Expense category" value={cat} onChange={setCat} options={CATS} />
+        <FilterPills label={t('Expense category')} value={cat} onChange={setCat} options={CATS} />
       </div>
       {q.isLoading ? (
         <SkeletonList rows={5} />
       ) : !q.data?.expenses.length ? (
         <Card>
-          <EmptyState icon={<Wallet className="size-6" />} title="No expenses" body="Record cash paid out so the day close adds up." action={<Button onClick={() => setAdding(true)}>Add expense</Button>} />
+          <EmptyState icon={<Wallet className="size-6" />} title={t('No expenses')} body={t('Record cash paid out so the day close adds up.')} action={<Button onClick={() => setAdding(true)}>{t('Add expense')}</Button>} />
         </Card>
       ) : (
         <ul className="divide-y divide-line rounded-md border border-line bg-card">
@@ -77,15 +78,15 @@ export default function ExpensesPage() {
                   {e.vendor_name && <span className="font-normal text-ink-muted"> · {e.vendor_name}</span>}
                 </p>
                 <p className="text-xs text-ink-muted">
-                  {relativeDay(e.spent_at)} · {e.paid_from === 'cash' ? 'From drawer' : 'Bank'}
+                  {relativeDay(e.spent_at)} · {e.paid_from === 'cash' ? t('From drawer') : t('Bank')}
                   {e.note && ` · ${e.note}`}
                 </p>
               </div>
               {e.bills.length > 0 &&
                 (role === 'owner' ? (
-                  <button type="button" onClick={() => setViewBill(e.bills[0]!.id)} className="pressable" aria-label="View supplier bill">
+                  <button type="button" onClick={() => setViewBill(e.bills[0]!.id)} className="pressable" aria-label={t('View supplier bill')}>
                     <Pill tone="primary">
-                      <Paperclip className="size-3" /> Bill
+                      <Paperclip className="size-3" />{' '}{t('Bill')}
                     </Pill>
                   </button>
                 ) : (
@@ -137,7 +138,7 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
 
   const save = async () => {
     const minor = toMinor(amount || '0');
-    if (!(minor > 0)) return toast.error('Enter an amount');
+    if (!(minor > 0)) return toast.error(t('Enter an amount'));
     setSaving(true);
     try {
       const client_tx_id = uuid();
@@ -175,16 +176,16 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
       open={open}
       onClose={onClose}
       dismissible={!saving}
-      title="Add expense"
+      title={t('Add expense')}
       footer={
         <Button block size="lg" variant="rose" loading={saving} onClick={() => void save()}>
-          Save expense
+          {t('Save expense')}
         </Button>
       }
     >
       <div className="space-y-4">
-        <NumericKeypadInput autoFocus label="Amount" tone="rose" value={amount} onChange={setAmount} />
-        <Field label="Category">
+        <NumericKeypadInput autoFocus label={t('Amount')} tone="rose" value={amount} onChange={setAmount} />
+        <Field label={t('Category')}>
           <div className="flex flex-wrap gap-2">
             {CATS.slice(1).map((c) => (
               <button
@@ -199,42 +200,42 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
           </div>
         </Field>
         {can('expenses.bank') ? (
-          <Field label="Paid from">
+          <Field label={t('Paid from')}>
             <SegmentedControl
               value={paidFrom}
               onChange={setPaidFrom}
               options={[
-                { value: 'cash', label: 'Cash drawer' },
-                { value: 'bank', label: 'Bank' },
+                { value: 'cash', label: t('Cash drawer') },
+                { value: 'bank', label: t('Bank') },
               ]}
             />
           </Field>
         ) : (
-          <p className="rounded bg-muted p-3 text-sm text-ink-muted">Paid from the cash drawer</p>
+          <p className="rounded bg-muted p-3 text-sm text-ink-muted">{t('Paid from the cash drawer')}</p>
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label={category === 'supplier' ? 'Distributor' : 'Paid to'} hint="Optional" htmlFor="e-vendor">
+          <Field label={category === 'supplier' ? t('Distributor') : t('Paid to')} hint={t('Optional')} htmlFor="e-vendor">
             <Input id="e-vendor" maxLength={80} value={vendor} onChange={(e) => setVendor(e.target.value)} />
           </Field>
-          <Field label="Bill no." hint="Optional" htmlFor="e-billno">
+          <Field label={t('Bill no.')} hint={t('Optional')} htmlFor="e-billno">
             <Input id="e-billno" mono maxLength={40} value={billNo} onChange={(e) => setBillNo(e.target.value)} />
           </Field>
         </div>
-        <Field label="Note" hint="Optional" htmlFor="e-note">
+        <Field label={t('Note')} hint={t('Optional')} htmlFor="e-note">
           <Input id="e-note" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         {bill ? (
           <div className="flex items-center gap-3 rounded-md border border-line p-2">
-            <img src={bill.url} alt="Supplier bill" className="size-16 rounded object-cover" />
+            <img src={bill.url} alt={t('Supplier bill')} className="size-16 rounded object-cover" />
             <div className="min-w-0 flex-1 text-sm">
               <p className="flex items-center gap-1 font-semibold">
-                <FileImage className="size-4" /> Bill photo attached
+                <FileImage className="size-4" />{' '}{t('Bill photo attached')}
               </p>
               <p className="num text-xs text-ink-muted">{formatBytes(bill.size)}</p>
             </div>
             <button
               type="button"
-              aria-label="Remove bill photo"
+              aria-label={t('Remove bill photo')}
               onClick={() => {
                 bill.revoke();
                 setBill(null);
@@ -245,7 +246,7 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
             </button>
           </div>
         ) : (
-          <PhotoSourcePicker label="Supplier bill photo (optional)" onConfirm={setBill} />
+          <PhotoSourcePicker label={t('Supplier bill photo (optional)')} onConfirm={setBill} />
         )}
       </div>
     </BottomSheet>
@@ -255,11 +256,11 @@ function ExpenseSheet({ open, onClose }: { open: boolean; onClose: () => void })
 export function BillViewer({ billId, onClose }: { billId: string | null; onClose: () => void }) {
   const q = useQuery({ queryKey: ['bill-image', billId], enabled: !!billId, queryFn: () => api<{ url: string }>(`/bills/${billId}/image`) });
   return (
-    <BottomSheet open={!!billId} onClose={onClose} title="Supplier bill" size="lg">
+    <BottomSheet open={!!billId} onClose={onClose} title={t('Supplier bill')} size="lg">
       <div className="grid min-h-60 place-items-center overflow-hidden rounded-md border border-line bg-muted">
-        {q.data ? <img src={q.data.url} alt="Supplier bill" className="max-h-[70dvh] w-auto object-contain" /> : q.isError ? <p className="text-sm text-rose">{(q.error as Error).message}</p> : <div className="skeleton h-60 w-full" />}
+        {q.data ? <img src={q.data.url} alt={t('Supplier bill')} className="max-h-[70dvh] w-auto object-contain" /> : q.isError ? <p className="text-sm text-rose">{(q.error as Error).message}</p> : <div className="skeleton h-60 w-full" />}
       </div>
-      <p className="mt-2 text-center text-xs text-ink-muted">Private link, expires in 2 minutes.</p>
+      <p className="mt-2 text-center text-xs text-ink-muted">{t('Private link, expires in 2 minutes.')}</p>
     </BottomSheet>
   );
 }

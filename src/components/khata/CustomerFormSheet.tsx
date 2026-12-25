@@ -11,6 +11,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { sanitizeAmount } from '../ui/NumericKeypadInput';
 import { Button, Field, Input, Textarea } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
+import { t } from '../../i18n';
 
 const Schema = z.object({
   name: z.string().trim().min(1, 'Enter a name').max(80),
@@ -73,7 +74,7 @@ export function CustomerFormSheet({
         await api(`/customers/${customer.id}`, { method: 'PATCH', body: patch });
         await qc.invalidateQueries({ queryKey: ['customer', customer.id] });
         await qc.invalidateQueries({ queryKey: ['customers'] });
-        toast.success('Customer updated');
+        toast.success(t('Customer updated'));
       } else {
         const id = uuid();
         const local: Customer = {
@@ -100,7 +101,7 @@ export function CustomerFormSheet({
             cnic: parsed.cnic || null,
             credit_limit: parsed.credit_limit || '0',
           },
-          `New customer: ${parsed.name}`,
+          t('New customer: {a}', { a: parsed.name }),
         );
         onCreated?.(local);
         toast.success(`${parsed.name} added`);
@@ -120,10 +121,10 @@ export function CustomerFormSheet({
       open={open}
       onClose={onClose}
       dismissible={!saving}
-      title={customer ? 'Edit customer' : 'New customer'}
+      title={customer ? t('Edit customer') : t('New customer')}
       footer={
         <Button block size="lg" loading={saving} onClick={() => void save()}>
-          {customer ? 'Save changes' : 'Add customer'}
+          {customer ? t('Save changes') : t('Add customer')}
         </Button>
       }
     >
@@ -134,19 +135,19 @@ export function CustomerFormSheet({
           void save();
         }}
       >
-        <Field label="Name" error={errors?.name} htmlFor="c-name">
+        <Field label={t('Name')} error={errors?.name} htmlFor="c-name">
           <Input id="c-name" data-autofocus value={form.name} onChange={(e) => set('name')(e.target.value)} invalid={!!errors?.name} autoComplete="off" />
         </Field>
-        <Field label="Mobile (WhatsApp)" hint="Optional" error={errors?.phone} htmlFor="c-phone">
-          <Input id="c-phone" mono inputMode="tel" placeholder="03XX XXXXXXX" value={form.phone} onChange={(e) => set('phone')(e.target.value)} invalid={!!errors?.phone} />
+        <Field label={t('Mobile (WhatsApp)')} hint={t('Optional')} error={errors?.phone} htmlFor="c-phone">
+          <Input id="c-phone" mono inputMode="tel" placeholder={t('03XX XXXXXXX')} value={form.phone} onChange={(e) => set('phone')(e.target.value)} invalid={!!errors?.phone} />
         </Field>
-        <Field label="CNIC" hint="Optional" error={errors?.cnic} htmlFor="c-cnic">
-          <Input id="c-cnic" mono inputMode="numeric" placeholder="XXXXX-XXXXXXX-X" value={form.cnic} onChange={(e) => set('cnic')(formatCnicInput(e.target.value))} invalid={!!errors?.cnic} />
+        <Field label={t('CNIC')} hint={t('Optional')} error={errors?.cnic} htmlFor="c-cnic">
+          <Input id="c-cnic" mono inputMode="numeric" placeholder={t('XXXXX-XXXXXXX-X')} value={form.cnic} onChange={(e) => set('cnic')(formatCnicInput(e.target.value))} invalid={!!errors?.cnic} />
         </Field>
         {features.creditLimits && (
         <Field
-          label="Credit limit"
-          hint={role === 'owner' ? 'Leave empty for no limit' : 'Owner only'}
+          label={t('Credit limit')}
+          hint={role === 'owner' ? t('Leave empty for no limit') : t('Owner only')}
           error={errors?.credit_limit}
           htmlFor="c-limit"
         >
@@ -163,7 +164,7 @@ export function CustomerFormSheet({
         </Field>
         )}
         {customer && (
-          <Field label="Notes" hint="Optional" htmlFor="c-notes">
+          <Field label={t('Notes')} hint={t('Optional')} htmlFor="c-notes">
             <Textarea id="c-notes" value={form.notes} maxLength={500} onChange={(e) => set('notes')(e.target.value)} />
           </Field>
         )}

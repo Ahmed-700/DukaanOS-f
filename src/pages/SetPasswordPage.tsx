@@ -8,6 +8,7 @@ import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../hooks/useAuth';
 import { useMe } from '../hooks/useShopData';
 import { api, ApiError } from '../lib/apiClient';
+import { t } from '../i18n';
 
 /**
  * First sign-in for an owner-created account: the owner knows (and may have shared) the
@@ -35,7 +36,7 @@ export default function SetPasswordPage() {
     try {
       await api('/me/password', { body: { password } });
       await qc.invalidateQueries({ queryKey: ['me'] });
-      toast.success('Password saved. Welcome!');
+      toast.success(t('Password saved. Welcome!'));
       navigate('/', { replace: true });
     } catch (err) {
       setErrors({ form: (err as ApiError).message });
@@ -50,21 +51,21 @@ export default function SetPasswordPage() {
         <div className="grid size-8 place-items-center rounded-md bg-primary text-white">
           <Store className="size-4" />
         </div>
-        <p className="flex-1 truncate text-lg font-semibold">{me?.shop?.name ?? 'DukaanOS'}</p>
+        <p className="flex-1 truncate text-lg font-semibold">{me?.shop?.name ?? t('DukaanOS')}</p>
       </header>
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-6">
         <Card className="animate-rise-in md:p-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-primary">Welcome{me?.membership?.display_name ? `, ${me.membership.display_name}` : ''}</p>
-          <h1 className="mt-1 font-display text-2xl">Set your own password</h1>
+          <p className="text-xs font-semibold uppercase tracking-wide text-primary">{t('Welcome')}{me?.membership?.display_name ? `, ${me.membership.display_name}` : ''}</p>
+          <h1 className="mt-1 font-display text-2xl">{t('Set your own password')}</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Your shop owner created your account
+            {t('Your shop owner created your account')}
             {me?.user.username ? (
               <>
                 {' '}
                 (<b className="num">@{me.user.username}</b>)
               </>
             ) : null}
-            . Choose a password only you know. You’ll use it to sign in from now on.
+            {t('. Choose a password only you know. You’ll use it to sign in from now on.')}
           </p>
           <form
             noValidate
@@ -75,22 +76,22 @@ export default function SetPasswordPage() {
             }}
           >
             <div>
-              <Field label="New password" error={errors.password} htmlFor="sp-new">
+              <Field label={t('New password')} error={errors.password} htmlFor="sp-new">
                 <PasswordInput id="sp-new" autoFocus autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => setPassword(e.target.value)} />
               </Field>
               <PasswordChecklist password={password} />
             </div>
-            <Field label="Confirm new password" error={errors.confirm} htmlFor="sp-confirm">
+            <Field label={t('Confirm new password')} error={errors.confirm} htmlFor="sp-confirm">
               <PasswordInput id="sp-confirm" autoComplete="new-password" value={confirm} invalid={!!errors.confirm} onChange={(e) => setConfirm(e.target.value)} />
             </Field>
             {errors.form && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{errors.form}</p>}
             <Button type="submit" block size="lg" loading={busy} icon={<KeyRound className="size-5" />}>
-              Save password &amp; continue
+              {t('Save password & continue')}
             </Button>
           </form>
         </Card>
         <button type="button" onClick={() => void signOut()} className="mx-auto mt-4 flex items-center gap-1.5 text-sm font-semibold text-ink-muted">
-          <LogOut className="size-4" /> Sign out
+          <LogOut className="size-4" />{' '}{t('Sign out')}
         </button>
       </main>
     </div>

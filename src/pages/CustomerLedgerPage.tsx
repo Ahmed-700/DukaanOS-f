@@ -18,13 +18,14 @@ import { ApiError } from '../lib/apiClient';
 import { formatMinor, formatMoney, toMinor } from '../lib/currency';
 import { relativeDay } from '../lib/dates';
 import type { Customer, KhataEntry } from '../types/database';
+import { ps, t } from '../i18n';
 
 const ENTRY_LABEL: Record<string, string> = {
-  credit: 'You gave',
-  payment: 'You got',
-  refund: 'Credit note',
-  reversal: 'Reversal',
-  adjustment: 'Adjustment',
+  credit: t('You gave'),
+  payment: t('You got'),
+  refund: t('Credit note'),
+  reversal: t('Reversal'),
+  adjustment: t('Adjustment'),
 };
 
 export default function CustomerLedgerPage() {
@@ -56,9 +57,9 @@ export default function CustomerLedgerPage() {
   if (!customer) {
     return (
       <Card className="text-center">
-        <p className="font-semibold">Customer not found</p>
+        <p className="font-semibold">{t('Customer not found')}</p>
         <Link to="/khata" className="mt-2 inline-block text-sm font-semibold text-primary">
-          Back to Khata
+          {t('Back to Khata')}
         </Link>
       </Card>
     );
@@ -71,14 +72,14 @@ export default function CustomerLedgerPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <button type="button" onClick={() => navigate(-1)} className="pressable mb-3 flex items-center gap-1 text-sm font-semibold text-ink-muted">
-        <ArrowLeft className="size-4" /> Back
+        <ArrowLeft className="size-4" />{' '}{t('Back')}
       </button>
 
       {/* Passbook header */}
       <Card className="animate-rise-in">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-ink-muted">Customer passbook</p>
+            <p className="text-xs font-semibold text-ink-muted">{t('Customer passbook')}</p>
             <h1 className="truncate font-display text-2xl leading-[30px]">{customer.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               {customer.phone && (
@@ -89,14 +90,14 @@ export default function CustomerLedgerPage() {
               <AgingChip aging={customer.aging} days={customer.aging_days} />
               {notSynced && (
                 <Pill tone="amber">
-                  <CloudUpload className="size-3" /> Not synced
+                  <CloudUpload className="size-3" />{' '}{t('Not synced')}
                 </Pill>
               )}
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className={`text-xs font-semibold ${bal > 0 ? 'text-rose dark:text-rose-accent' : bal < 0 ? 'text-cash dark:text-cash-accent' : 'text-ink-muted'}`}>
-              {bal > 0 ? 'Due' : bal < 0 ? 'Advance' : 'Settled'}
+              {bal > 0 ? t('Due') : bal < 0 ? t('Advance') : t('Settled')}
             </p>
             <p className={`num whitespace-nowrap text-[1.75rem] font-bold leading-[34px] ${bal > 0 ? 'text-rose dark:text-rose-accent' : bal < 0 ? 'text-cash dark:text-cash-accent' : ''}`}>
               {formatMinor(Math.abs(bal))}
@@ -106,7 +107,7 @@ export default function CustomerLedgerPage() {
         {creditLimitsOn && toMinor(customer.credit_limit) > 0 && (
           <div className="mt-3 space-y-1">
             <CreditMeter balance={customer.current_balance} limit={customer.credit_limit} />
-            <p className="num text-xs text-ink-muted">Credit limit {formatMoney(customer.credit_limit)}</p>
+            <p className="num text-xs text-ink-muted">{t('Credit limit')}{' '}{formatMoney(customer.credit_limit)}</p>
           </div>
         )}
         {bal > 0 && (
@@ -114,21 +115,21 @@ export default function CustomerLedgerPage() {
             type="button"
             disabled={!!notSynced}
             onClick={() => setDueOpen(true)}
-            className={`pressable mt-3 flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm ${
+            className={`pressable mt-3 flex w-full items-center gap-2 rounded px-3 py-2 text-start text-sm ${
               customer.due_date && daysLate(customer.due_date) > 0 ? 'bg-rose-tint text-on-rose-tint' : 'bg-muted'
             }`}
           >
             <CalendarClock className="size-4 shrink-0" />
             <span className="flex-1">
               {!customer.due_date ? (
-                'Set a pay-by date'
+                t('Set a pay-by date')
               ) : daysLate(customer.due_date) > 0 ? (
                 <>
-                  <b>Pay-by date passed</b> ({formatDue(customer.due_date)}, {daysLate(customer.due_date)} day{daysLate(customer.due_date) === 1 ? '' : 's'} ago). Send a reminder below.
+                  <b>{t('Pay-by date passed')}</b> ({formatDue(customer.due_date)}, {daysLate(customer.due_date)}{' '}{t('day')}{daysLate(customer.due_date) === 1 ? '' : ps()}{' '}{t('ago). Send a reminder below.')}
                 </>
               ) : (
                 <>
-                  Will pay by <b>{formatDue(customer.due_date)}</b>
+                  {t('Will pay by')}{' '}<b>{formatDue(customer.due_date)}</b>
                 </>
               )}
             </span>
@@ -137,13 +138,13 @@ export default function CustomerLedgerPage() {
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" icon={<Pencil className="size-3.5" />} onClick={() => setEditOpen(true)} disabled={!!notSynced}>
-            Edit
+            {t('Edit')}
           </Button>
           <Button size="sm" variant="secondary" icon={<FileText className="size-3.5" />} onClick={() => setStatementOpen(true)} disabled={!!notSynced}>
-            Share statement
+            {t('Share statement')}
           </Button>
           <Button size="sm" variant="secondary" icon={<ImagePlus className="size-3.5" />} onClick={() => setProofOpen(true)} disabled={!!notSynced}>
-            Add payment proof
+            {t('Add payment proof')}
           </Button>
         </div>
       </Card>
@@ -152,10 +153,10 @@ export default function CustomerLedgerPage() {
       <Card className="mt-4">
         <div className="grid grid-cols-2 gap-3">
           <Button variant="rose" size="lg" onClick={() => setEntry('credit')}>
-            You Gave
+            {t('You Gave')}
           </Button>
           <Button variant="cash" size="lg" onClick={() => setEntry('payment')}>
-            You Got
+            {t('You Got')}
           </Button>
         </div>
         <div className="mt-3">
@@ -166,13 +167,13 @@ export default function CustomerLedgerPage() {
       {/* History */}
       <div className="mt-4">
         <FilterPills
-          label="Ledger view"
+          label={t('Ledger view')}
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'entries', label: 'Entries' },
-            { value: 'bills', label: 'Bills', count: detail.data?.invoices.length },
-            { value: 'proofs', label: 'Proofs', count: pendingProofs },
+            { value: 'entries', label: t('Entries') },
+            { value: 'bills', label: t('Bills'), count: detail.data?.invoices.length },
+            { value: 'proofs', label: t('Proofs'), count: pendingProofs },
           ]}
         />
       </div>
@@ -188,23 +189,23 @@ export default function CustomerLedgerPage() {
                       <p className="truncate font-semibold">{e.note || (e.invoice_no ? `Bill #${e.invoice_no}` : ENTRY_LABEL[e.entry_type])}</p>
                       <p className="text-xs text-ink-muted">
                         {relativeDay(e.created_at)} · {ENTRY_LABEL[e.entry_type]}
-                        {e.method === 'bank' ? ' · Bank' : e.method === 'cash' ? ' · Cash' : ''}
-                        {e.pending && ' · queued'}
+                        {e.method === 'bank' ? t(' · Bank') : e.method === 'cash' ? t(' · Cash') : ''}
+                        {e.pending && t(' · queued')}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-end">
                       <p className={`num font-semibold ${plus ? 'text-rose dark:text-rose-accent' : 'text-cash dark:text-cash-accent'}`}>
                         {plus ? '+' : '−'}
                         {formatMoney(e.amount)}
                       </p>
-                      <p className="num text-[0.6875rem] text-ink-muted">Bal {formatMoney(e.balance_after)}</p>
+                      <p className="num text-[0.6875rem] text-ink-muted">{t('Bal')}{' '}{formatMoney(e.balance_after)}</p>
                     </div>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-ink-muted">No entries yet</p>
+            <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-ink-muted">{t('No entries yet')}</p>
           ))}
         {tab === 'bills' &&
           (detail.data?.invoices.length ? (
@@ -212,22 +213,22 @@ export default function CustomerLedgerPage() {
               {detail.data.invoices.map((i) => (
                 <li key={i.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">Bill #{i.invoice_no}</p>
+                    <p className="font-semibold">{t('Bill #')}{i.invoice_no}</p>
                     <p className="text-xs text-ink-muted">
                       {relativeDay(i.created_at)}
                       {toMinor(i.paid_credit) > 0 && ` · ${formatMoney(i.paid_credit)} on khata`}
                     </p>
                   </div>
-                  {i.status !== 'completed' && <Pill tone="amber">{i.status === 'refunded' ? 'Refunded' : 'Part refund'}</Pill>}
+                  {i.status !== 'completed' && <Pill tone="amber">{i.status === 'refunded' ? t('Refunded') : t('Part refund')}</Pill>}
                   <p className="num font-semibold">{formatMoney(i.total)}</p>
-                  <Button size="sm" variant="ghost" aria-label={`Refund bill ${i.invoice_no}`} disabled={i.status === 'refunded'} onClick={() => setRefundId(i.id)}>
+                  <Button size="sm" variant="ghost" aria-label={t('Refund bill {a}', { a: i.invoice_no })} disabled={i.status === 'refunded'} onClick={() => setRefundId(i.id)}>
                     <RotateCcw className="size-4" />
                   </Button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-ink-muted">No bills for this customer</p>
+            <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-ink-muted">{t('No bills for this customer')}</p>
           ))}
         {tab === 'proofs' &&
           (detail.data?.proofs.length ? (
@@ -235,7 +236,7 @@ export default function CustomerLedgerPage() {
               {detail.data.proofs.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{p.source === 'owner_share' ? 'Shared by staff' : 'Uploaded by customer'}</p>
+                    <p className="font-semibold">{p.source === 'owner_share' ? t('Shared by staff') : t('Uploaded by customer')}</p>
                     <p className="text-xs text-ink-muted">{relativeDay(p.created_at)}</p>
                   </div>
                   <Pill tone={p.status === 'approved' ? 'cash' : p.status === 'rejected' ? 'rose' : 'amber'}>{p.status}</Pill>
@@ -244,7 +245,7 @@ export default function CustomerLedgerPage() {
               ))}
             </ul>
           ) : (
-            <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-ink-muted">No payment screenshots yet</p>
+            <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-ink-muted">{t('No payment screenshots yet')}</p>
           ))}
       </div>
 

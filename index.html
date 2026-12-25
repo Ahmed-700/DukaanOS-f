@@ -22,6 +22,10 @@
         var scale = { large: 1.125, xl: 1.25 }[d.size];
         if (scale) document.documentElement.style.setProperty('--text-scale', String(scale));
         if (d.contrast) document.documentElement.classList.add('hc');
+        // Language direction before first paint (Urdu reads right to left).
+        var l = localStorage.getItem('dukaanos-locale');
+        if (l === 'ur') { document.documentElement.lang = 'ur'; document.documentElement.dir = 'rtl'; }
+        else if (l === 'roman') document.documentElement.lang = 'ur-Latn';
       } catch (e) {}
     </script>
   </head>

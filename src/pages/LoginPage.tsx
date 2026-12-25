@@ -8,6 +8,8 @@ import { useAuth } from '../hooks/useAuth';
 import { api, ApiError } from '../lib/apiClient';
 import { authRedirectUrl, supabase, supabaseConfigured } from '../lib/supabaseClient';
 import { emailSchema, personNameSchema, suggestEmail, usernameSchema } from '../lib/validators';
+import { LanguagePicker } from '../components/ui/LanguagePicker';
+import { t } from '../i18n';
 
 type Tab = 'signin' | 'signup';
 type View = 'form' | 'forgot' | 'verify' | 'sent';
@@ -113,12 +115,12 @@ export default function LoginPage() {
       const status = await emailStatus(cleanEmail);
       if (status?.exists && status.confirmed) {
         setErrors({ email: 'An account with this email already exists.' });
-        setHint({ text: 'Sign in with your password instead.', label: 'Sign in', onClick: () => reset({ tab: 'signin' }) });
+        setHint({ text: t('Sign in with your password instead.'), label: t('Sign in'), onClick: () => reset({ tab: 'signin' }) });
         return;
       }
       if (status?.exists && !status.confirmed) {
         setErrors({ email: 'This email is registered but not verified yet.' });
-        setHint({ text: 'We can send the verification email again.', label: 'Resend email', onClick: () => void resendVerification(cleanEmail).catch((e) => setErrors({ form: friendly(e) })) });
+        setHint({ text: t('We can send the verification email again.'), label: t('Resend email'), onClick: () => void resendVerification(cleanEmail).catch((e) => setErrors({ form: friendly(e) })) });
         return;
       }
       const { data, error } = await supabase.auth.signUp({
@@ -130,7 +132,7 @@ export default function LoginPage() {
       // Supabase returns a user with no identities for an already-registered email.
       if (data.user && data.user.identities?.length === 0) {
         setErrors({ email: 'An account with this email already exists.' });
-        setHint({ text: 'Sign in with your password instead.', label: 'Sign in', onClick: () => reset({ tab: 'signin' }) });
+        setHint({ text: t('Sign in with your password instead.'), label: t('Sign in'), onClick: () => reset({ tab: 'signin' }) });
         return;
       }
       if (data.session) return; // email confirmation disabled in Supabase → already signed in
@@ -156,17 +158,17 @@ export default function LoginPage() {
       if (!error) return; // AuthProvider picks up the session → redirect
       if (error.code === 'email_not_confirmed') {
         setErrors({ form: 'Please verify your email first. Open the link we emailed you.' });
-        setHint({ text: 'Can’t find it?', label: 'Resend email', onClick: () => void resendVerification(cleanEmail).catch((e) => setErrors({ form: friendly(e) })) });
+        setHint({ text: t('Can’t find it?'), label: t('Resend email'), onClick: () => void resendVerification(cleanEmail).catch((e) => setErrors({ form: friendly(e) })) });
         return;
       }
       if (error.code === 'invalid_credentials' || error.message.toLowerCase().includes('invalid login')) {
         const status = await emailStatus(cleanEmail);
         if (status && !status.exists) {
           setErrors({ email: 'No account found with this email.' });
-          setHint({ text: 'New to DukaanOS?', label: 'Create account', onClick: () => reset({ tab: 'signup' }) });
+          setHint({ text: t('New to DukaanOS?'), label: t('Create account'), onClick: () => reset({ tab: 'signup' }) });
         } else {
           setErrors({ password: 'Incorrect password. Try again or reset it.' });
-          setHint({ text: 'Forgot your password?', label: 'Reset password', onClick: () => reset({ view: 'forgot' }) });
+          setHint({ text: t('Forgot your password?'), label: t('Reset password'), onClick: () => reset({ view: 'forgot' }) });
         }
         return;
       }
@@ -191,7 +193,7 @@ export default function LoginPage() {
         setErrors({ email: 'No account with this username. Check the spelling, or ask your shop owner.' });
       } else if (ae.code === 'INVALID_PASSWORD') {
         setErrors({ password: 'Incorrect password. Try again.' });
-        setHint({ text: 'Forgot it? Your shop owner can set a new password for you from Team.', label: 'OK', onClick: () => setHint(null) });
+        setHint({ text: t('Forgot it? Your shop owner can set a new password for you from Team.'), label: t('OK'), onClick: () => setHint(null) });
       } else if (ae.code === 'MEMBER_DISABLED') {
         setErrors({ form: 'This account was turned off by the shop owner. Ask them to turn it back on.' });
       } else {
@@ -214,7 +216,7 @@ export default function LoginPage() {
       const status = await emailStatus(cleanEmail);
       if (status && !status.exists) {
         setErrors({ email: 'No account found with this email.' });
-        setHint({ text: 'New to DukaanOS?', label: 'Create account', onClick: () => reset({ tab: 'signup' }) });
+        setHint({ text: t('New to DukaanOS?'), label: t('Create account'), onClick: () => reset({ tab: 'signup' }) });
         return;
       }
       const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, { redirectTo: resetRedirectUrl() });
@@ -238,12 +240,12 @@ export default function LoginPage() {
       const status = await emailStatus(cleanEmail);
       if (status && !status.exists) {
         setErrors({ email: 'No account found with this email.' });
-        setHint({ text: 'New to DukaanOS?', label: 'Create account', onClick: () => reset({ tab: 'signup' }) });
+        setHint({ text: t('New to DukaanOS?'), label: t('Create account'), onClick: () => reset({ tab: 'signup' }) });
         return;
       }
       if (status?.confirmed) {
         setErrors({ email: 'This email is already verified.' });
-        setHint({ text: 'You can sign in now.', label: 'Sign in', onClick: () => reset({ tab: 'signin' }) });
+        setHint({ text: t('You can sign in now.'), label: t('Sign in'), onClick: () => reset({ tab: 'signin' }) });
         return;
       }
       await resendVerification(cleanEmail);
@@ -277,9 +279,9 @@ export default function LoginPage() {
     const validateField = allowUsername ? identifierError : emailError;
     return (
     <>
-      <Field label={allowUsername ? 'Email or username' : 'Email'} error={touched.email ? errors.email : undefined} htmlFor="auth-email">
+      <Field label={allowUsername ? t('Email or username') : t('Email')} error={touched.email ? errors.email : undefined} htmlFor="auth-email">
         <div className="relative">
-          <Mail className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+          <Mail className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
           <Input
             id="auth-email"
             autoFocus={autoFocus}
@@ -288,8 +290,8 @@ export default function LoginPage() {
             autoComplete={allowUsername ? 'username' : 'email'}
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={allowUsername ? 'name@gmail.com or ali.raza' : 'name@gmail.com'}
-            className="pl-10"
+            placeholder={allowUsername ? t('name@gmail.com or ali.raza') : t('name@gmail.com')}
+            className="ps-10"
             value={email}
             invalid={!!(touched.email && errors.email)}
             onChange={(e) => {
@@ -305,8 +307,8 @@ export default function LoginPage() {
         </div>
       </Field>
       {typo && !isUsername(email) && (
-        <button type="button" onClick={() => setEmail(typo)} className="-mt-2 text-left text-sm text-ink-muted">
-          Did you mean <span className="font-semibold text-primary underline">{typo}</span>?
+        <button type="button" onClick={() => setEmail(typo)} className="-mt-2 text-start text-sm text-ink-muted">
+          {t('Did you mean')}{' '}<span className="font-semibold text-primary underline">{typo}</span>?
         </button>
       )}
     </>
@@ -331,9 +333,9 @@ export default function LoginPage() {
   let body: React.ReactNode;
   if (view === 'sent' && sent) {
     const copy = {
-      signup: { title: 'Verify your email', line: 'We sent a verification link to', step: 'Verify email' },
-      verify: { title: 'Verification email sent', line: 'We sent a new verification link to', step: 'Verify email' },
-      reset: { title: 'Reset your password', line: 'We sent a password reset link to', step: 'Reset password' },
+      signup: { title: t('Verify your email'), line: 'We sent a verification link to', step: 'Verify email' },
+      verify: { title: t('Verification email sent'), line: 'We sent a new verification link to', step: 'Verify email' },
+      reset: { title: t('Reset your password'), line: 'We sent a password reset link to', step: 'Reset password' },
     }[sent.kind];
     body = (
       <div className="text-center">
@@ -347,17 +349,17 @@ export default function LoginPage() {
           <span className="font-semibold text-ink">{sent.email}</span>
         </p>
         <p className="mt-3 text-sm">
-          Open the email and tap <b>{copy.step}</b>.{' '}
-          {sent.kind === 'reset' ? 'You’ll then choose a new password.' : 'You’ll be signed in automatically.'}
+          {t('Open the email and tap')}{' '}<b>{copy.step}</b>.{' '}
+          {sent.kind === 'reset' ? t('You’ll then choose a new password.') : t('You’ll be signed in automatically.')}
         </p>
-        <p className="mt-2 text-xs text-ink-muted">Not there? Check Spam or Promotions.</p>
+        <p className="mt-2 text-xs text-ink-muted">{t('Not there? Check Spam or Promotions.')}</p>
         {errors.form && <div className="mt-3">{formError}</div>}
         <div className="mt-5 grid gap-2">
           <Button variant="secondary" block loading={busy} disabled={cooldown > 0} icon={<RefreshCw className="size-4" />} onClick={() => void resendSent()}>
-            {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend email'}
+            {cooldown > 0 ? t('Resend in {a}s', { a: cooldown }) : t('Resend email')}
           </Button>
           <Button variant="ghost" block icon={<ArrowLeft className="size-4" />} onClick={() => reset({ tab: 'signin' })}>
-            Back to sign in
+            {t('Back to sign in')}
           </Button>
         </div>
       </div>
@@ -367,15 +369,15 @@ export default function LoginPage() {
     body = (
       <>
         <button type="button" onClick={() => reset({ tab: 'signin' })} className="mb-3 flex items-center gap-1 text-sm font-semibold text-ink-muted">
-          <ArrowLeft className="size-4" /> Back to sign in
+          <ArrowLeft className="size-4" />{' '}{t('Back to sign in')}
         </button>
-        <h1 className="font-display text-2xl">{forgot ? 'Forgot password?' : 'Resend verification email'}</h1>
+        <h1 className="font-display text-2xl">{forgot ? t('Forgot password?') : t('Resend verification email')}</h1>
         <p className="mt-1 text-sm text-ink-muted">
-          {forgot ? 'Enter your account email and we’ll send you a link to set a new password.' : 'Enter the email you signed up with and we’ll send a new verification link.'}
+          {forgot ? t('Enter your account email and we’ll send you a link to set a new password.') : t('Enter the email you signed up with and we’ll send a new verification link.')}
         </p>
         {forgot && (
           <p className="mt-2 rounded bg-muted p-3 text-sm text-ink-muted">
-            Sign in with a <b>username</b> (cashier account)? Your shop owner can set a new password for you from <b>Team</b>.
+            {t('Sign in with a')}{' '}<b>{t('username')}</b>{' '}{t('(cashier account)? Your shop owner can set a new password for you from')}{' '}<b>{t('Team')}</b>.
           </p>
         )}
         <form
@@ -390,7 +392,7 @@ export default function LoginPage() {
           {hintBox}
           {formError}
           <Button type="submit" block size="lg" loading={busy} icon={forgot ? <KeyRound className="size-5" /> : <Mail className="size-5" />}>
-            {forgot ? 'Send reset link' : 'Send verification email'}
+            {forgot ? t('Send reset link') : t('Send verification email')}
           </Button>
         </form>
       </>
@@ -399,22 +401,22 @@ export default function LoginPage() {
     const isUp = tab === 'signup';
     body = (
       <>
-        <div role="tablist" aria-label="Sign in or create account" className="mb-5 grid grid-cols-2 rounded bg-muted p-1">
-          {(['signin', 'signup'] as const).map((t) => (
+        <div role="tablist" aria-label={t('Sign in or create account')} className="mb-5 grid grid-cols-2 rounded bg-muted p-1">
+          {(['signin', 'signup'] as const).map((tb) => (
             <button
-              key={t}
+              key={tb}
               type="button"
               role="tab"
-              aria-selected={tab === t}
-              onClick={() => reset({ tab: t })}
-              className={`pressable h-10 rounded-sm text-sm font-semibold ${tab === t ? 'bg-card text-ink shadow-sm' : 'text-ink-muted'}`}
+              aria-selected={tab === tb}
+              onClick={() => reset({ tab: tb })}
+              className={`pressable h-10 rounded-sm text-sm font-semibold ${tab === tb ? 'bg-card text-ink shadow-sm' : 'text-ink-muted'}`}
             >
-              {t === 'signin' ? 'Sign in' : 'Create account'}
+              {tb === 'signin' ? t('Sign in') : t('Create account')}
             </button>
           ))}
         </div>
-        <h1 className="font-display text-2xl">{isUp ? 'Create your account' : 'Open your counter'}</h1>
-        <p className="mt-1 text-sm text-ink-muted">Your khata, stock and sales are saved to your account and sync across devices.</p>
+        <h1 className="font-display text-2xl">{isUp ? t('Create your account') : t('Open your counter')}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{t('Your khata, stock and sales are saved to your account and sync across devices.')}</p>
 
         <form
           noValidate
@@ -425,12 +427,12 @@ export default function LoginPage() {
           }}
         >
           {isUp && (
-            <Field label="Full name" error={touched.name ? errors.name : undefined} htmlFor="auth-name">
+            <Field label={t('Full name')} error={touched.name ? errors.name : undefined} htmlFor="auth-name">
               <Input
                 id="auth-name"
                 autoFocus
                 autoComplete="name"
-                placeholder="e.g. Rajesh Sharma"
+                placeholder={t('e.g. Rajesh Sharma')}
                 maxLength={60}
                 value={name}
                 invalid={!!(touched.name && errors.name)}
@@ -447,7 +449,7 @@ export default function LoginPage() {
           )}
           {emailField(!isUp, !isUp)}
           <div>
-            <Field label="Password" error={touched.password ? errors.password : undefined} htmlFor="auth-password">
+            <Field label={t('Password')} error={touched.password ? errors.password : undefined} htmlFor="auth-password">
               <PasswordInput
                 id="auth-password"
                 autoComplete={isUp ? 'new-password' : 'current-password'}
@@ -464,30 +466,30 @@ export default function LoginPage() {
             {isUp && (password || touched.password) && <PasswordChecklist id="pw-rules" password={password} />}
             {!isUp && (
               <button type="button" onClick={() => reset({ view: 'forgot' })} className="mt-2 text-sm font-semibold text-primary underline">
-                Forgot password?
+                {t('Forgot password?')}
               </button>
             )}
           </div>
           {hintBox}
           {formError}
           <Button type="submit" block size="lg" loading={busy} icon={isUp ? <UserPlus className="size-5" /> : <LogIn className="size-5" />}>
-            {isUp ? 'Create account' : 'Sign in'}
+            {isUp ? t('Create account') : t('Sign in')}
           </Button>
         </form>
 
         <p className="mt-4 text-center text-sm text-ink-muted">
           {isUp ? (
             <>
-              Already have an account?{' '}
+              {t('Already have an account?')}{' '}
               <button type="button" className="font-semibold text-primary underline" onClick={() => reset({ tab: 'signin' })}>
-                Sign in
+                {t('Sign in')}
               </button>
             </>
           ) : (
             <>
-              Didn’t get the verification email?{' '}
+              {t('Didn’t get the verification email?')}{' '}
               <button type="button" className="font-semibold text-primary underline" onClick={() => reset({ view: 'verify' })}>
-                Verify now
+                {t('Verify now')}
               </button>
             </>
           )}
@@ -502,24 +504,25 @@ export default function LoginPage() {
         <div className="grid size-8 place-items-center rounded-md bg-primary text-white">
           <Store className="size-4" />
         </div>
-        <p className="flex-1 text-lg font-semibold">DukaanOS</p>
+        <p className="flex-1 text-lg font-semibold">{t('DukaanOS')}</p>
+        <LanguagePicker compact />
         <ThemeToggle />
       </header>
       <main className="mx-auto w-full max-w-md flex-1 px-4 py-6">
         {!supabaseConfigured && (
           <Card className="mb-4 border-amber/40 bg-amber-tint text-sm text-on-amber-tint">
-            Supabase isn't configured. Copy <code>client/.env.example</code> to <code>client/.env</code> and fill in your project URL and publishable key.
+            {t('Supabase isn\'t configured. Copy')}{' '}<code>client/.env.example</code>{' '}{t('to')}{' '}<code>client/.env</code>{' '}{t('and fill in your project URL and publishable key.')}
           </Card>
         )}
         <Card className="animate-rise-in md:p-6">{body}</Card>
         <p className="mt-4 text-center text-xs text-ink-muted">
-          By continuing you agree to the{' '}
+          {t('By continuing you agree to the')}{' '}
           <Link to="/terms" className="underline">
-            Terms of use
+            {t('Terms of use')}
           </Link>{' '}
-          and{' '}
+          {t('and')}{' '}
           <Link to="/privacy" className="underline">
-            Privacy policy
+            {t('Privacy policy')}
           </Link>
           .
         </p>

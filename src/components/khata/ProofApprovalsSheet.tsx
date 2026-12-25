@@ -13,6 +13,7 @@ import { NumericKeypadInput } from '../ui/NumericKeypadInput';
 import { Button, EmptyState, Input, Pill } from '../ui/primitives';
 import { SkeletonList } from '../ui/SkeletonList';
 import { useToast } from '../ui/Toast';
+import { t } from '../../i18n';
 
 type Status = 'pending' | 'approved' | 'rejected';
 
@@ -31,36 +32,36 @@ export function ProofApprovalsSheet({ open, onClose, canReview }: { open: boolea
 
   return (
     <>
-      <BottomSheet open={open && !selected} onClose={onClose} title="Payment approvals" size="lg">
+      <BottomSheet open={open && !selected} onClose={onClose} title={t('Payment approvals')} size="lg">
         <div className="mb-3">
           <FilterPills
-            label="Proof status"
+            label={t('Proof status')}
             value={status}
             onChange={setStatus}
             options={[
-              { value: 'pending', label: 'Pending' },
-              { value: 'approved', label: 'Approved' },
-              { value: 'rejected', label: 'Rejected' },
+              { value: 'pending', label: t('Pending') },
+              { value: 'approved', label: t('Approved') },
+              { value: 'rejected', label: t('Rejected') },
             ]}
           />
         </div>
         {q.isLoading ? (
           <SkeletonList rows={3} />
         ) : !q.data?.length ? (
-          <EmptyState icon={<Inbox className="size-6" />} title={status === 'pending' ? 'Nothing to review' : `No ${status} proofs`} body="Customers can upload screenshots from the reminder link." />
+          <EmptyState icon={<Inbox className="size-6" />} title={status === 'pending' ? t('Nothing to review') : `No ${status} proofs`} body={t('Customers can upload screenshots from the reminder link.')} />
         ) : (
           <ul className="divide-y divide-line rounded-md border border-line">
             {q.data.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => setSelected(p)} className="pressable flex w-full items-center gap-3 p-3 text-left hover:bg-muted/60">
+                <button type="button" onClick={() => setSelected(p)} className="pressable flex w-full items-center gap-3 p-3 text-start hover:bg-muted/60">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{p.customer_name}</p>
                     <p className="text-xs text-ink-muted">
                       {relativeDay(p.created_at)} ·{' '}
-                      {p.source === 'owner_share' ? 'Shared by staff' : p.link_purpose === 'statement' ? 'From statement link' : 'From reminder link'}
+                      {p.source === 'owner_share' ? t('Shared by staff') : p.link_purpose === 'statement' ? t('From statement link') : t('From reminder link')}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <p className="num font-semibold text-cash dark:text-cash-accent">{p.claimed_amount ? formatMoney(p.approved_amount ?? p.claimed_amount) : '—'}</p>
                     {p.status !== 'pending' && <Pill tone={p.status === 'approved' ? 'cash' : 'rose'}>{p.status}</Pill>}
                   </div>
@@ -98,13 +99,13 @@ function ProofReview({ proof, canReview, onClose }: { proof: PaymentProof | null
 
   const act = async (kind: 'approve' | 'reject') => {
     if (!proof) return;
-    if (kind === 'approve' && !(toMinor(amount || '0') > 0)) return toast.error('Enter the amount you received');
+    if (kind === 'approve' && !(toMinor(amount || '0') > 0)) return toast.error(t('Enter the amount you received'));
     setBusy(kind);
     try {
       const r = await api<{ balance_after?: string }>(`/proofs/${proof.id}/${kind}`, {
         body: kind === 'approve' ? { amount, note: note || null } : { note: note || null },
       });
-      toast.success(kind === 'approve' ? `Approved. ${proof.customer_name} now owes ${formatMoney(r.balance_after ?? '0')}` : 'Rejected. Balance unchanged');
+      toast.success(kind === 'approve' ? t('Approved. {a} now owes {b}', { a: proof.customer_name, b: formatMoney(r.balance_after ?? '0') }) : 'Rejected. Balance unchanged');
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['proofs'] }),
         qc.invalidateQueries({ queryKey: ['customer', proof.customer_id] }),
@@ -131,10 +132,10 @@ function ProofReview({ proof, canReview, onClose }: { proof: PaymentProof | null
         pending && canReview ? (
           <div className="grid grid-cols-2 gap-2">
             <Button variant="danger-soft" size="lg" icon={<X className="size-5" />} loading={busy === 'reject'} disabled={!!busy} onClick={() => void act('reject')}>
-              Reject
+              {t('Reject')}
             </Button>
             <Button variant="cash" size="lg" icon={<Check className="size-5" />} loading={busy === 'approve'} disabled={!!busy} onClick={() => void act('approve')}>
-              Approve
+              {t('Approve')}
             </Button>
           </div>
         ) : undefined
@@ -145,11 +146,11 @@ function ProofReview({ proof, canReview, onClose }: { proof: PaymentProof | null
           <div className="grid min-h-48 place-items-center overflow-hidden rounded-md border border-line bg-muted">
             {img.data ? (
               <a href={img.data.url} target="_blank" rel="noopener noreferrer">
-                <img src={img.data.url} alt={`Payment screenshot from ${proof.customer_name}`} className="max-h-[50dvh] w-auto object-contain" />
+                <img src={img.data.url} alt={t('Payment screenshot from {a}', { a: proof.customer_name })} className="max-h-[50dvh] w-auto object-contain" />
               </a>
             ) : img.isError ? (
               <span className="flex items-center gap-2 text-sm text-ink-muted">
-                <ImageOff className="size-5" /> Could not load image
+                <ImageOff className="size-5" />{' '}{t('Could not load image')}
               </span>
             ) : (
               <div className="skeleton h-48 w-full" />
@@ -157,11 +158,11 @@ function ProofReview({ proof, canReview, onClose }: { proof: PaymentProof | null
           </div>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="rounded bg-muted p-3">
-              <p className="text-xs text-ink-muted">Customer says</p>
+              <p className="text-xs text-ink-muted">{t('Customer says')}</p>
               <p className="num font-semibold">{proof.claimed_amount ? formatMoney(proof.claimed_amount) : '—'}</p>
             </div>
             <div className="rounded bg-muted p-3">
-              <p className="text-xs text-ink-muted">Current balance</p>
+              <p className="text-xs text-ink-muted">{t('Current balance')}</p>
               <p className="num font-semibold">{formatMoney(proof.current_balance)}</p>
             </div>
           </div>
@@ -171,12 +172,12 @@ function ProofReview({ proof, canReview, onClose }: { proof: PaymentProof | null
           </p>
           {pending && canReview && (
             <>
-              <NumericKeypadInput label="Amount received in your bank" tone="cash" value={amount} onChange={setAmount} />
-              <Input placeholder="Note (optional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
-              <p className="text-xs text-ink-muted">Check your bank app first. Approve only what actually arrived.</p>
+              <NumericKeypadInput label={t('Amount received in your bank')} tone="cash" value={amount} onChange={setAmount} />
+              <Input placeholder={t('Note (optional)')} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+              <p className="text-xs text-ink-muted">{t('Check your bank app first. Approve only what actually arrived.')}</p>
             </>
           )}
-          {pending && !canReview && <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">Only the owner can approve or reject payments.</p>}
+          {pending && !canReview && <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">{t('Only the owner can approve or reject payments.')}</p>}
           {!pending && (
             <p className="text-sm">
               <Pill tone={proof.status === 'approved' ? 'cash' : 'rose'}>{proof.status}</Pill>{' '}
@@ -184,7 +185,7 @@ function ProofReview({ proof, canReview, onClose }: { proof: PaymentProof | null
             </p>
           )}
           <Link to={`/khata/${proof.customer_id}`} onClick={onClose} className="block text-sm font-semibold text-primary">
-            Open {proof.customer_name}'s khata →
+            {t('Open')}{' '}{proof.customer_name}{t('\'s khata →')}
           </Link>
         </div>
       )}

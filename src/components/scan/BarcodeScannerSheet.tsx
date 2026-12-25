@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getDetector, isValidBarcode } from '../../lib/barcode';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button, Input } from '../ui/primitives';
+import { t } from '../../i18n';
 
 interface Props {
   open: boolean;
@@ -131,13 +132,13 @@ export function BarcodeScannerSheet({ open, onClose, onDetect, title = 'Scan bar
             <div className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-md border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]">
               {status === 'scanning' && <ScanLine className="absolute inset-x-0 top-1/2 mx-auto size-8 -translate-y-1/2 text-white/80" />}
             </div>
-            {status === 'starting' && <p className="absolute inset-x-0 bottom-3 text-center text-sm font-semibold text-white">Starting camera…</p>}
+            {status === 'starting' && <p className="absolute inset-x-0 bottom-3 text-center text-sm font-semibold text-white">{t('Starting camera…')}</p>}
             {torch !== null && (
               <button
                 type="button"
                 onClick={() => void toggleTorch()}
-                aria-label={torch ? 'Turn light off' : 'Turn light on'}
-                className="pressable absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-black/50 text-white"
+                aria-label={torch ? t('Turn light off') : t('Turn light on')}
+                className="pressable absolute end-3 top-3 grid size-11 place-items-center rounded-full bg-black/50 text-white"
               >
                 {torch ? <FlashlightOff className="size-5" /> : <Flashlight className="size-5" />}
               </button>
@@ -147,16 +148,16 @@ export function BarcodeScannerSheet({ open, onClose, onDetect, title = 'Scan bar
 
         {status === 'denied' && (
           <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">
-            Camera access is blocked. Allow the camera for this site in your browser settings, or type the barcode number below.
+            {t('Camera access is blocked. Allow the camera for this site in your browser settings, or type the barcode number below.')}
           </p>
         )}
         {status === 'unavailable' && (
-          <p className="rounded bg-muted p-3 text-sm text-ink-muted">This device can’t scan with its camera. Type the barcode number below.</p>
+          <p className="rounded bg-muted p-3 text-sm text-ink-muted">{t('This device can’t scan with its camera. Type the barcode number below.')}</p>
         )}
         {hint && status === 'scanning' && <p className="text-center text-sm text-ink-muted">{hint}</p>}
         {last && (
           <p className="text-center text-sm">
-            Last scanned: <b className="num">{last}</b>
+            {t('Last scanned:')}{' '}<b className="num">{last}</b>
           </p>
         )}
 
@@ -168,14 +169,14 @@ export function BarcodeScannerSheet({ open, onClose, onDetect, title = 'Scan bar
               submitTyped();
             }}
           >
-            <Input mono inputMode="numeric" autoFocus placeholder="Barcode number" value={typed} onChange={(e) => setTyped(e.target.value.replace(/\s/g, ''))} aria-label="Barcode number" />
+            <Input mono inputMode="numeric" autoFocus placeholder={t('Barcode number')} value={typed} onChange={(e) => setTyped(e.target.value.replace(/\s/g, ''))} aria-label={t('Barcode number')} />
             <Button type="submit" disabled={!isValidBarcode(typed.trim())}>
-              Use
+              {t('Use')}
             </Button>
           </form>
         ) : (
           <Button block variant="ghost" icon={<Keyboard className="size-4" />} onClick={() => setManual(true)}>
-            Type the number instead
+            {t('Type the number instead')}
           </Button>
         )}
       </div>

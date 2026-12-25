@@ -8,6 +8,7 @@ import type { Permission } from '../../lib/permissions';
 import { supabase } from '../../lib/supabaseClient';
 import type { Role } from '../../types/database';
 import { Button, Card } from '../ui/primitives';
+import { t } from '../../i18n';
 
 function FullScreenLoader() {
   return (
@@ -25,14 +26,14 @@ function ServerUnreachable({ error, onRetry, retrying }: { error: unknown; onRet
     <div className="grid min-h-dvh place-items-center px-4">
       <Card className="animate-rise-in w-full max-w-md text-center md:p-6">
         <ServerCrash className="mx-auto mb-3 size-10 text-amber-accent" />
-        <h1 className="font-display text-2xl">{network ? "Can't reach DukaanOS server" : dbDown ? 'Database not connected' : 'Something went wrong'}</h1>
+        <h1 className="font-display text-2xl">{network ? t('Can\'t reach DukaanOS server') : dbDown ? t('Database not connected') : t('Something went wrong')}</h1>
         <p className="mt-2 text-sm text-ink-muted">
           {network
-            ? 'Check your internet connection. If you are running DukaanOS locally, make sure the API server is started (npm run dev in the server folder).'
-            : (error as Error)?.message ?? 'Please try again.'}
+            ? t('Check your internet connection. If you are running DukaanOS locally, make sure the API server is started (npm run dev in the server folder).')
+            : (error as Error)?.message ?? t('Please try again.')}
         </p>
         <Button className="mt-5" block size="lg" loading={retrying} icon={<RefreshCw className="size-4" />} onClick={onRetry}>
-          Try again
+          {t('Try again')}
         </Button>
       </Card>
     </div>
@@ -46,10 +47,10 @@ function AccessDisabled() {
     <div className="grid min-h-dvh place-items-center px-4">
       <Card className="animate-rise-in w-full max-w-md text-center md:p-6">
         <UserX className="mx-auto mb-3 size-10 text-rose" />
-        <h1 className="font-display text-2xl">Access turned off</h1>
-        <p className="mt-2 text-sm text-ink-muted">The shop owner has turned off your access. Ask them to turn it back on.</p>
+        <h1 className="font-display text-2xl">{t('Access turned off')}</h1>
+        <p className="mt-2 text-sm text-ink-muted">{t('The shop owner has turned off your access. Ask them to turn it back on.')}</p>
         <Button className="mt-5" block size="lg" variant="secondary" icon={<LogOut className="size-4" />} onClick={() => void signOut()}>
-          Sign out
+          {t('Sign out')}
         </Button>
       </Card>
     </div>

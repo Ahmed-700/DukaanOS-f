@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Canvas compressor shared by payment proofs, supplier bills and share-target staging.
  * Guarantees output <= 300 KB (JPEG or WEBP) by stepping quality down, then dimensions.
@@ -45,20 +46,20 @@ async function decode(file: Blob): Promise<{ source: CanvasImageSource; width: n
     return { source: img, width: img.naturalWidth, height: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
   } catch {
     URL.revokeObjectURL(url);
-    throw new Error('This file is not a photo we can read. Try a JPG or PNG');
+    throw new Error(t('This file is not a photo we can read. Try a JPG or PNG'));
   }
 }
 
 function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not process photo'))), type, quality),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('Could not process photo')))), type, quality),
   );
 }
 
 export async function compressImage(file: Blob, opts: { maxDimension?: number; maxBytes?: number } = {}): Promise<CompressedImage> {
   const maxBytes = opts.maxBytes ?? MAX_BYTES;
-  if (!file.type.startsWith('image/')) throw new Error('Pick a photo (JPG, PNG or WEBP)');
-  if (file.size > MAX_INPUT_BYTES) throw new Error('That photo is too large (max 25 MB)');
+  if (!file.type.startsWith('image/')) throw new Error(t('Pick a photo (JPG, PNG or WEBP)'));
+  if (file.size > MAX_INPUT_BYTES) throw new Error(t('That photo is too large (max 25 MB)'));
 
   const img = await decode(file);
   const type: 'image/webp' | 'image/jpeg' = (await supportsWebp()) ? 'image/webp' : 'image/jpeg';
@@ -74,7 +75,7 @@ export async function compressImage(file: Blob, opts: { maxDimension?: number; m
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext('2d', { alpha: false });
-      if (!ctx) throw new Error('Could not process photo');
+      if (!ctx) throw new Error(t('Could not process photo'));
       ctx.fillStyle = '#ffffff'; // flatten transparent PNGs for JPEG
       ctx.fillRect(0, 0, w, h);
       ctx.imageSmoothingQuality = 'high';
@@ -92,7 +93,7 @@ export async function compressImage(file: Blob, opts: { maxDimension?: number; m
   } finally {
     img.close();
   }
-  if (!best) throw new Error('Could not shrink this photo under 300 KB. Try a clearer crop');
+  if (!best) throw new Error(t('Could not shrink this photo under 300 KB. Try a clearer crop'));
 
   const url = URL.createObjectURL(best.blob);
   return {

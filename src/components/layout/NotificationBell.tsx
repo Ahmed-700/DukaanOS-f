@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router';
 import { usePendingProofs } from '../../hooks/usePendingProofs';
 import { useShop } from '../../hooks/useShopData';
 import { ProofApprovalsSheet } from '../khata/ProofApprovalsSheet';
+import { t } from '../../i18n';
 
 /** Bell with the pending payment-proof count; opens the approvals queue. */
 export function NotificationBell() {
@@ -26,12 +27,12 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={count ? `${count} payment proofs waiting for approval` : 'Payment approvals'}
+        aria-label={count ? t('{a} payment proofs waiting for approval', { a: count }) : t('Payment approvals')}
         className="pressable relative grid size-11 place-items-center rounded text-ink hover:bg-muted"
       >
         <Bell className="size-5" />
         {count > 0 && (
-          <span className="num absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose px-1 text-[0.6875rem] font-bold text-white">
+          <span className="num absolute end-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose px-1 text-[0.6875rem] font-bold text-white">
             {count > 9 ? '9+' : count}
           </span>
         )}

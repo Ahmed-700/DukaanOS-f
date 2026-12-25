@@ -15,6 +15,7 @@ import { relativeDay, shortDate } from '../lib/dates';
 import { copyText, shareText } from '../lib/share';
 import { generatePassword, personNameSchema, phoneSchema, suggestUsername, usernameSchema } from '../lib/validators';
 import type { TeamMember } from '../types/api';
+import { t } from '../i18n';
 
 const shiftText = (s: string | null, e: string | null) => (s && e ? `${s}–${e}` : null);
 
@@ -30,7 +31,7 @@ const toTarget = (m: TeamMember): SendLoginTarget => ({
 function loginStatus(m: TeamMember): string | null {
   const l = m.setup_link;
   if (l && !l.used_at && !l.revoked_at && Date.parse(l.expires_at) > Date.now()) {
-    return `Login link sent ${relativeDay(l.created_at).split(',')[0]!.toLowerCase()} · expires ${shortDate(l.expires_at)}`;
+    return t('Login link sent {a} · expires {b}', { a: relativeDay(l.created_at).split(',')[0]!.toLowerCase(), b: shortDate(l.expires_at) });
   }
   if (l?.used_at && !m.last_seen_at) return 'Set their password with the link';
   if (l && !l.used_at && !l.revoked_at) return 'Login link expired · send a new one';
@@ -49,11 +50,11 @@ export default function TeamPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        title="Team"
-        subtitle={`People who can use ${shop?.name ?? 'your shop'}`}
+        title={t('Team')}
+        subtitle={t('People who can use {a}', { a: shop?.name ?? t('your shop') })}
         action={
-          <Button icon={<UserPlus className="size-5" />} aria-label="Add cashier" onClick={() => setAdding(true)}>
-            <span className="hidden sm:inline">Add cashier</span>
+          <Button icon={<UserPlus className="size-5" />} aria-label={t('Add cashier')} onClick={() => setAdding(true)}>
+            <span className="hidden sm:inline">{t('Add cashier')}</span>
           </Button>
         }
       />
@@ -61,17 +62,17 @@ export default function TeamPage() {
       {q.isLoading ? (
         <SkeletonList rows={3} />
       ) : q.isError || !q.data ? (
-        <Card className="text-sm text-rose">{(q.error as Error)?.message ?? 'Could not load team'}</Card>
+        <Card className="text-sm text-rose">{(q.error as Error)?.message ?? t('Could not load team')}</Card>
       ) : (
         <div className="space-y-6">
           {!features.pin && q.data.members.some((m) => m.role === 'cashier') && (
             <div className="flex items-start gap-3 rounded-md bg-amber-tint p-3 text-sm text-on-amber-tint">
               <ShieldCheck className="mt-0.5 size-5 shrink-0" />
               <p className="flex-1">
-                You have a cashier now. Turn on <b>Counter PIN</b> so refunds, cost prices and bank details need your PIN.
+                {t('You have a cashier now. Turn on')}{' '}<b>{t('Counter PIN')}</b>{' '}{t('so refunds, cost prices and bank details need your PIN.')}
               </p>
               <Link to="/more/settings" className="pressable shrink-0 font-semibold underline">
-                Turn on
+                {t('Turn on')}
               </Link>
             </div>
           )}
@@ -84,7 +85,7 @@ export default function TeamPage() {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 truncate font-semibold">
                     {m.display_name ?? m.username ?? m.email}
-                    {m.status === 'disabled' && <Pill tone="rose">Access off</Pill>}
+                    {m.status === 'disabled' && <Pill tone="rose">{t('Access off')}</Pill>}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
                     {m.username ? <span className="num">@{m.username}</span> : m.email}
@@ -97,19 +98,19 @@ export default function TeamPage() {
                     )}
                   </p>
                   <p className="text-[0.6875rem] text-ink-muted">
-                    {m.last_seen_at ? `Last active ${relativeDay(m.last_seen_at)}` : 'Hasn’t signed in yet'}
+                    {m.last_seen_at ? t('Last active {a}', { a: relativeDay(m.last_seen_at) }) : t('Hasn’t signed in yet')}
                     {loginStatus(m) && ` · ${loginStatus(m)}`}
-                    {!m.has_pin && m.last_seen_at && ' · no PIN yet'}
+                    {!m.has_pin && m.last_seen_at && t(' · no PIN yet')}
                   </p>
                 </div>
                 <span className={m.role === 'cashier' ? 'hidden sm:block' : ''}>
-                  <Pill tone={m.role === 'owner' ? 'primary' : 'muted'}>{m.role === 'owner' ? 'Owner' : 'Cashier'}</Pill>
+                  <Pill tone={m.role === 'owner' ? 'primary' : 'muted'}>{m.role === 'owner' ? t('Owner') : t('Cashier')}</Pill>
                 </span>
                 {m.role === 'cashier' && m.is_staff_account && m.status === 'active' && (
                   <button
                     type="button"
-                    aria-label={`Send login to ${m.display_name} on WhatsApp`}
-                    title="Send login on WhatsApp"
+                    aria-label={t('Send login to {a} on WhatsApp', { a: m.display_name })}
+                    title={t('Send login on WhatsApp')}
                     onClick={() => setSending(toTarget(m))}
                     className="pressable grid size-10 place-items-center rounded-full text-cash hover:bg-cash-tint dark:text-cash-accent"
                   >
@@ -129,26 +130,26 @@ export default function TeamPage() {
             <Card>
               <EmptyState
                 icon={<Users className="size-6" />}
-                title="No cashiers yet"
-                body="Create a username and password for each person who works your counter. They sign in with it. No email needed."
-                action={<Button onClick={() => setAdding(true)}>Add cashier</Button>}
+                title={t('No cashiers yet')}
+                body={t('Create a username and password for each person who works your counter. They sign in with it. No email needed.')}
+                action={<Button onClick={() => setAdding(true)}>{t('Add cashier')}</Button>}
               />
             </Card>
           )}
 
           <Card className="text-sm">
             <h2 className="mb-2 flex items-center gap-2 font-semibold">
-              <ShieldCheck className="size-4 text-primary" /> What cashiers can do
+              <ShieldCheck className="size-4 text-primary" />{' '}{t('What cashiers can do')}
             </h2>
             <ul className="grid gap-1 text-ink-muted sm:grid-cols-2">
-              <li>✅ Make sales (cash, bank, khata, split)</li>
-              <li>✅ Khata: You Gave / You Got</li>
-              <li>✅ Add customers, send reminders &amp; statements</li>
-              <li>✅ Refunds {features.pin ? 'with their PIN and a reason' : 'with a reason you can see'}</li>
-              <li>✅ Add cash expenses (see only their own)</li>
-              {features.shifts && <li>✅ Start / end their shift</li>}
-              <li>❌ Prices, stock changes, cost prices</li>
-              <li>❌ Approve payments, day close, settings, team</li>
+              <li>{t('✅ Make sales (cash, bank, khata, split)')}</li>
+              <li>{t('✅ Khata: You Gave / You Got')}</li>
+              <li>{t('✅ Add customers, send reminders & statements')}</li>
+              <li>{t('✅ Refunds')}{' '}{features.pin ? t('with their PIN and a reason') : t('with a reason you can see')}</li>
+              <li>{t('✅ Add cash expenses (see only their own)')}</li>
+              {features.shifts && <li>{t('✅ Start / end their shift')}</li>}
+              <li>{t('❌ Prices, stock changes, cost prices')}</li>
+              <li>{t('❌ Approve payments, day close, settings, team')}</li>
             </ul>
           </Card>
         </div>
@@ -188,25 +189,25 @@ function UsernameField({ value, onChange, check, id }: { value: string; onChange
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between text-sm font-semibold">
-        <span>Username</span>
-        <span className="text-xs font-medium text-ink-muted">They sign in with this</span>
+        <span>{t('Username')}</span>
+        <span className="text-xs font-medium text-ink-muted">{t('They sign in with this')}</span>
       </label>
       <div className="relative">
-        <AtSign className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+        <AtSign className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
         <Input
           id={id}
           mono
           autoCapitalize="none"
           autoComplete="off"
           spellCheck={false}
-          placeholder="ali.raza"
+          placeholder={t('ali.raza')}
           maxLength={24}
-          className="pl-9 pr-10"
+          className="ps-9 pe-10"
           value={value}
           invalid={check.status === 'invalid' || check.status === 'taken'}
           onChange={(e) => onChange(e.target.value.toLowerCase())}
         />
-        <span className="absolute right-3 top-1/2 -translate-y-1/2">
+        <span className="absolute end-3 top-1/2 -translate-y-1/2">
           {check.status === 'checking' && <Loader2 className="size-4 animate-spin text-ink-muted" />}
           {check.status === 'ok' && <CheckCircle2 className="size-4 text-cash-accent" />}
           {(check.status === 'taken' || check.status === 'invalid') && <XCircle className="size-4 text-rose" />}
@@ -219,7 +220,7 @@ function UsernameField({ value, onChange, check, id }: { value: string; onChange
       )}
       {check.status === 'taken' && !!check.suggestions?.length && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-ink-muted">Try:</span>
+          <span className="text-ink-muted">{t('Try:')}</span>
           {check.suggestions.map((s) => (
             <button key={s} type="button" onClick={() => onChange(s)} className="pressable num rounded-full border border-line px-2.5 py-1 font-semibold hover:bg-muted">
               {s}
@@ -227,17 +228,17 @@ function UsernameField({ value, onChange, check, id }: { value: string; onChange
           ))}
         </div>
       )}
-      {check.status === 'idle' && <p className="mt-1 text-xs text-ink-muted">3–24 characters: letters, numbers, dot (.) and underscore (_)</p>}
+      {check.status === 'idle' && <p className="mt-1 text-xs text-ink-muted">{t('3–24 characters: letters, numbers, dot (.) and underscore (_)')}</p>}
     </div>
   );
 }
 
 function PhoneField({ id, value, onChange, error }: { id: string; value: string; onChange: (v: string) => void; error?: string }) {
   return (
-    <Field label="WhatsApp number" hint="Optional" error={error} htmlFor={id}>
+    <Field label={t('WhatsApp number')} hint={t('Optional')} error={error} htmlFor={id}>
       <div className="relative">
-        <Phone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
-        <Input id={id} mono inputMode="tel" autoComplete="off" placeholder="03XX XXXXXXX" className="pl-9" value={value} invalid={!!error} onChange={(e) => onChange(e.target.value)} />
+        <Phone className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+        <Input id={id} mono inputMode="tel" autoComplete="off" placeholder={t('03XX XXXXXXX')} className="ps-9" value={value} invalid={!!error} onChange={(e) => onChange(e.target.value)} />
       </div>
     </Field>
   );
@@ -245,9 +246,9 @@ function PhoneField({ id, value, onChange, error }: { id: string; value: string;
 
 function credentialsMessage(shopName: string, name: string, username: string, password: string, mustChange: boolean) {
   return [
-    `Assalam o Alaikum ${name},`,
+    t('Assalam o Alaikum {name},', { name }),
     '',
-    `Your DukaanOS cashier login for *${shopName}*:`,
+    t('Your DukaanOS cashier login for *{a}*:', { a: shopName }),
     '',
     `Open: ${window.location.origin}/login`,
     `Username: ${username}`,
@@ -343,20 +344,20 @@ function AddCashierSheet({ open, onClose, onSendLink }: { open: boolean; onClose
       open={open}
       onClose={onClose}
       dismissible={!busy}
-      title={created ? 'Cashier account ready' : 'Add cashier'}
+      title={created ? t('Cashier account ready') : t('Add cashier')}
       footer={
         created ? (
           <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Button variant="secondary" icon={<Copy className="size-4" />} onClick={async () => (await copyText(message)) && toast.success('Login details copied')}>
-              Copy
+            <Button variant="secondary" icon={<Copy className="size-4" />} onClick={async () => (await copyText(message)) && toast.success(t('Login details copied'))}>
+              {t('Copy')}
             </Button>
-            <Button variant="cash" icon={<Share2 className="size-4" />} onClick={() => void shareText(message, { title: 'DukaanOS login' })}>
-              Share on WhatsApp
+            <Button variant="cash" icon={<Share2 className="size-4" />} onClick={() => void shareText(message, { title: t('DukaanOS login') })}>
+              {t('Share on WhatsApp')}
             </Button>
           </div>
         ) : (
           <Button block size="lg" loading={busy} icon={<UserPlus className="size-5" />} onClick={() => void create()}>
-            Create cashier account
+            {t('Create cashier account')}
           </Button>
         )
       }
@@ -365,30 +366,30 @@ function AddCashierSheet({ open, onClose, onSendLink }: { open: boolean; onClose
         <div className="space-y-3">
           <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
             <div className="flex justify-between gap-3">
-              <span className="text-ink-muted">Name</span>
+              <span className="text-ink-muted">{t('Name')}</span>
               <b>{created.name}</b>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-ink-muted">Username</span>
+              <span className="text-ink-muted">{t('Username')}</span>
               <b className="num">{created.username}</b>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-ink-muted">Password</span>
+              <span className="text-ink-muted">{t('Password')}</span>
               <b className="num break-all">{created.password}</b>
             </div>
           </div>
           <p className="text-sm text-ink-muted">
-            Send these to {created.name}. They open DukaanOS, choose <b>Sign in</b>, and type the username and password.
-            {created.mustChange && ' They’ll set their own password the first time.'}
+            {t('Send these to')}{' '}{created.name}{t('. They open DukaanOS, choose')}{' '}<b>{t('Sign in')}</b>{t(', and type the username and password.')}
+            {created.mustChange && t(' They’ll set their own password the first time.')}
           </p>
-          <p className="rounded bg-amber-tint p-3 text-xs text-on-amber-tint">Copy or share now: for security the password can’t be shown again. You can always send a login link later from Team.</p>
+          <p className="rounded bg-amber-tint p-3 text-xs text-on-amber-tint">{t('Copy or share now: for security the password can’t be shown again. You can always send a login link later from Team.')}</p>
           <Button
             block
             variant="tint"
             icon={<Send className="size-4" />}
             onClick={() => onSendLink({ id: created.id, display_name: created.name, username: created.username, phone: created.phone, hasOwnPassword: false })}
           >
-            Send a setup link instead (no password on WhatsApp)
+            {t('Send a setup link instead (no password on WhatsApp)')}
           </Button>
         </div>
       ) : (
@@ -400,15 +401,15 @@ function AddCashierSheet({ open, onClose, onSendLink }: { open: boolean; onClose
             void create();
           }}
         >
-          <Field label="Cashier’s name" error={errors.name} htmlFor="ac-name">
-            <Input id="ac-name" data-autofocus autoComplete="off" value={name} maxLength={60} placeholder="e.g. Ali Raza" onChange={(e) => setName(e.target.value)} invalid={!!errors.name} />
+          <Field label={t('Cashier’s name')} error={errors.name} htmlFor="ac-name">
+            <Input id="ac-name" data-autofocus autoComplete="off" value={name} maxLength={60} placeholder={t('e.g. Ali Raza')} onChange={(e) => setName(e.target.value)} invalid={!!errors.name} />
           </Field>
           <div className="grid grid-cols-[auto_1fr] items-end gap-2">
-            <Field label="Role">
-              <div className="flex h-12 items-center rounded border border-line bg-muted px-3 text-sm font-semibold">Cashier</div>
+            <Field label={t('Role')}>
+              <div className="flex h-12 items-center rounded border border-line bg-muted px-3 text-sm font-semibold">{t('Cashier')}</div>
             </Field>
-            <Field label="Title" hint="Optional" htmlFor="ac-title">
-              <Input id="ac-title" value={title} maxLength={40} placeholder="e.g. Morning cashier" onChange={(e) => setTitle(e.target.value)} />
+            <Field label={t('Title')} hint={t('Optional')} htmlFor="ac-title">
+              <Input id="ac-title" value={title} maxLength={40} placeholder={t('e.g. Morning cashier')} onChange={(e) => setTitle(e.target.value)} />
             </Field>
           </div>
           <div>
@@ -427,10 +428,10 @@ function AddCashierSheet({ open, onClose, onSendLink }: { open: boolean; onClose
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label htmlFor="ac-password" className="text-sm font-semibold">
-                Password
+                {t('Password')}
               </label>
               <button type="button" onClick={() => setPassword(generatePassword())} className="pressable flex items-center gap-1 text-xs font-semibold text-primary">
-                <Wand2 className="size-3.5" /> Generate
+                <Wand2 className="size-3.5" />{' '}{t('Generate')}
               </button>
             </div>
             <PasswordInput id="ac-password" autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => setPassword(e.target.value)} />
@@ -441,17 +442,17 @@ function AddCashierSheet({ open, onClose, onSendLink }: { open: boolean; onClose
           <label className="flex items-start gap-3 rounded bg-muted p-3">
             <input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-primary)]" />
             <span>
-              <span className="block text-sm font-semibold">Ask them to set their own password on first sign-in</span>
-              <span className="text-xs text-ink-muted">Recommended: you won’t know their password after that.</span>
+              <span className="block text-sm font-semibold">{t('Ask them to set their own password on first sign-in')}</span>
+              <span className="text-xs text-ink-muted">{t('Recommended: you won’t know their password after that.')}</span>
             </span>
           </label>
           <div>
             <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
-              <Clock className="size-4 text-primary" /> Shift <span className="font-medium text-ink-muted">(optional, label only)</span>
+              <Clock className="size-4 text-primary" />{' '}{t('Shift')}{' '}<span className="font-medium text-ink-muted">{t('(optional, label only)')}</span>
             </p>
             <div className="grid grid-cols-2 gap-2">
-              <Input type="time" aria-label="Shift starts" value={start} onChange={(e) => setStart(e.target.value)} invalid={!!errors.shift} />
-              <Input type="time" aria-label="Shift ends" value={end} onChange={(e) => setEnd(e.target.value)} invalid={!!errors.shift} />
+              <Input type="time" aria-label={t('Shift starts')} value={start} onChange={(e) => setStart(e.target.value)} invalid={!!errors.shift} />
+              <Input type="time" aria-label={t('Shift ends')} value={end} onChange={(e) => setEnd(e.target.value)} invalid={!!errors.shift} />
             </div>
             {errors.shift && <p className="mt-1 text-xs font-semibold text-rose">{errors.shift}</p>}
           </div>
@@ -502,7 +503,7 @@ function MemberSheet({ member, onClose, onSendLogin }: { member: TeamMember | nu
     const nameErr = personNameSchema.safeParse(name).error?.issues[0]?.message;
     if (nameErr) return setError(nameErr);
     if (check.status === 'invalid' || check.status === 'taken') return setError(check.message ?? 'Check the username');
-    if (!start !== !end) return setError('Give both shift start and end, or leave both empty');
+    if (!start !== !end) return setError(t('Give both shift start and end, or leave both empty'));
     const phoneErr = phoneNo.trim() ? phoneSchema.safeParse(phoneNo).error?.issues[0]?.message : undefined;
     if (phoneErr) return setError(phoneErr);
     setBusy(true);
@@ -528,7 +529,7 @@ function MemberSheet({ member, onClose, onSendLogin }: { member: TeamMember | nu
 
   const toggle = async () => {
     const off = member!.status === 'active';
-    if (off && !(await confirm({ title: `Turn off ${member!.display_name}'s access?`, body: 'They can’t sign in or use the shop until you turn it back on.', confirmLabel: 'Turn off', tone: 'rose' }))) return;
+    if (off && !(await confirm({ title: t('Turn off {a}\'s access?', { a: member!.display_name }), body: t('They can’t sign in or use the shop until you turn it back on.'), confirmLabel: t('Turn off'), tone: 'rose' }))) return;
     setBusy(true);
     try {
       await api(`/team/members/${member!.id}`, { method: 'PATCH', body: { status: off ? 'disabled' : 'active' } });
@@ -541,7 +542,7 @@ function MemberSheet({ member, onClose, onSendLogin }: { member: TeamMember | nu
   };
 
   const remove = async () => {
-    if (!(await confirm({ title: `Remove ${member!.display_name}?`, body: 'Their login stops working and the username is freed. Their past sales stay in your records.', confirmLabel: 'Remove', tone: 'rose' }))) return;
+    if (!(await confirm({ title: `Remove ${member!.display_name}?`, body: t('Their login stops working and the username is freed. Their past sales stay in your records.'), confirmLabel: t('Remove'), tone: 'rose' }))) return;
     setBusy(true);
     try {
       await api(`/team/members/${member!.id}`, { method: 'DELETE' });
@@ -559,48 +560,48 @@ function MemberSheet({ member, onClose, onSendLogin }: { member: TeamMember | nu
         open={!!member && !resetting}
         onClose={onClose}
         dismissible={!busy}
-        title={member?.display_name ?? 'Cashier'}
+        title={member?.display_name ?? t('Cashier')}
         footer={
           <Button block size="lg" loading={busy} onClick={() => void save()}>
-            Save changes
+            {t('Save changes')}
           </Button>
         }
       >
         {member && (
           <div className="space-y-4">
-            <Field label="Name" htmlFor="m-name">
+            <Field label={t('Name')} htmlFor="m-name">
               <Input id="m-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
             </Field>
-            <Field label="Title" hint="Optional" htmlFor="m-title">
-              <Input id="m-title" value={title} maxLength={40} placeholder="e.g. Evening cashier" onChange={(e) => setTitle(e.target.value)} />
+            <Field label={t('Title')} hint={t('Optional')} htmlFor="m-title">
+              <Input id="m-title" value={title} maxLength={40} placeholder={t('e.g. Evening cashier')} onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <UsernameField id="m-username" value={username} check={check} onChange={setUsername} />
             <PhoneField id="m-phone" value={phoneNo} onChange={setPhoneNo} />
             <div>
-              <p className="mb-1.5 text-sm font-semibold">Shift (label only)</p>
+              <p className="mb-1.5 text-sm font-semibold">{t('Shift (label only)')}</p>
               <div className="grid grid-cols-2 gap-2">
-                <Input type="time" aria-label="Shift starts" value={start} onChange={(e) => setStart(e.target.value)} />
-                <Input type="time" aria-label="Shift ends" value={end} onChange={(e) => setEnd(e.target.value)} />
+                <Input type="time" aria-label={t('Shift starts')} value={start} onChange={(e) => setStart(e.target.value)} />
+                <Input type="time" aria-label={t('Shift ends')} value={end} onChange={(e) => setEnd(e.target.value)} />
               </div>
             </div>
             {error && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{error}</p>}
             <div className="grid gap-2 border-t border-line pt-4">
               {member.is_staff_account && member.status === 'active' && (
                 <Button variant="outline-cash" icon={<Send className="size-4" />} disabled={busy} onClick={() => onSendLogin(toTarget(member))}>
-                  Send login on WhatsApp
+                  {t('Send login on WhatsApp')}
                 </Button>
               )}
               {member.is_staff_account && (
                 <Button variant="secondary" icon={<KeyRound className="size-4" />} disabled={busy} onClick={() => setResetting(true)}>
-                  Set a new password
+                  {t('Set a new password')}
                 </Button>
               )}
               <div className="grid grid-cols-2 gap-2">
                 <Button variant={member.status === 'active' ? 'secondary' : 'cash'} disabled={busy} onClick={() => void toggle()}>
-                  {member.status === 'active' ? 'Turn off access' : 'Turn access on'}
+                  {member.status === 'active' ? t('Turn off access') : t('Turn access on')}
                 </Button>
                 <Button variant="danger-soft" icon={<Trash2 className="size-4" />} disabled={busy} onClick={() => void remove()}>
-                  Remove
+                  {t('Remove')}
                 </Button>
               </div>
             </div>
@@ -631,7 +632,7 @@ function ResetPasswordSheet({ open, onClose, member, shopName }: { open: boolean
   }, [open]);
 
   const save = async () => {
-    if (!passwordIsStrong(password)) return setError('Password does not meet all the rules below');
+    if (!passwordIsStrong(password)) return setError(t('Password does not meet all the rules below'));
     setBusy(true);
     try {
       await api(`/team/members/${member.id}/password`, { body: { password, must_change_password: mustChange } });
@@ -652,20 +653,20 @@ function ResetPasswordSheet({ open, onClose, member, shopName }: { open: boolean
       onClose={onClose}
       dismissible={!busy}
       size="sm"
-      title={done ? 'New password set' : `New password for ${member.display_name}`}
+      title={done ? t('New password set') : t('New password for {a}', { a: member.display_name })}
       footer={
         done ? (
           <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Button variant="secondary" icon={<Copy className="size-4" />} onClick={async () => (await copyText(message)) && toast.success('Login details copied')}>
-              Copy
+            <Button variant="secondary" icon={<Copy className="size-4" />} onClick={async () => (await copyText(message)) && toast.success(t('Login details copied'))}>
+              {t('Copy')}
             </Button>
-            <Button variant="cash" icon={<Share2 className="size-4" />} onClick={() => void shareText(message, { title: 'DukaanOS login' })}>
-              Share on WhatsApp
+            <Button variant="cash" icon={<Share2 className="size-4" />} onClick={() => void shareText(message, { title: t('DukaanOS login') })}>
+              {t('Share on WhatsApp')}
             </Button>
           </div>
         ) : (
           <Button block size="lg" loading={busy} icon={<KeyRound className="size-5" />} onClick={() => void save()}>
-            Set password
+            {t('Set password')}
           </Button>
         )
       }
@@ -673,24 +674,24 @@ function ResetPasswordSheet({ open, onClose, member, shopName }: { open: boolean
       {done ? (
         <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
           <div className="flex justify-between gap-3">
-            <span className="text-ink-muted">Username</span>
+            <span className="text-ink-muted">{t('Username')}</span>
             <b className="num">{member.username}</b>
           </div>
           <div className="flex justify-between gap-3">
-            <span className="text-ink-muted">New password</span>
+            <span className="text-ink-muted">{t('New password')}</span>
             <b className="num break-all">{password}</b>
           </div>
-          <p className="pt-1 text-xs text-ink-muted">Their old password no longer works.</p>
+          <p className="pt-1 text-xs text-ink-muted">{t('Their old password no longer works.')}</p>
         </div>
       ) : (
         <div className="space-y-4">
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <label htmlFor="rp-password" className="text-sm font-semibold">
-                New password
+                {t('New password')}
               </label>
               <button type="button" onClick={() => setPassword(generatePassword())} className="pressable flex items-center gap-1 text-xs font-semibold text-primary">
-                <Wand2 className="size-3.5" /> Generate
+                <Wand2 className="size-3.5" />{' '}{t('Generate')}
               </button>
             </div>
             <PasswordInput id="rp-password" autoComplete="new-password" value={password} invalid={!!error} onChange={(e) => setPassword(e.target.value)} />
@@ -698,7 +699,7 @@ function ResetPasswordSheet({ open, onClose, member, shopName }: { open: boolean
           </div>
           <label className="flex items-start gap-3 rounded bg-muted p-3">
             <input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-primary)]" />
-            <span className="text-sm font-semibold">Ask them to set their own password at next sign-in</span>
+            <span className="text-sm font-semibold">{t('Ask them to set their own password at next sign-in')}</span>
           </label>
           {error && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{error}</p>}
         </div>

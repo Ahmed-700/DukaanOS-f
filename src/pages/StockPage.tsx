@@ -17,6 +17,7 @@ import { api, ApiError, currentElevation } from '../lib/apiClient';
 import { formatMinor, formatMoney, formatQty, toMinor } from '../lib/currency';
 import { fieldErrors } from '../lib/validators';
 import type { Product } from '../types/database';
+import { t } from '../i18n';
 
 type Filter = 'all' | 'low' | 'out';
 
@@ -57,7 +58,7 @@ export default function StockPage() {
         setNewBarcode(code);
         setEditing('new');
       } else {
-        toast.error(`No item has barcode ${code}`);
+        toast.error(t('No item has barcode {a}', { a: code }));
       }
       return false;
     },
@@ -114,23 +115,23 @@ export default function StockPage() {
   return (
     <div>
       <PageHeader
-        title="Stock"
+        title={t('Stock')}
         subtitle={`${base.data?.length ?? 0} items`}
         action={
           manage ? (
             <div className="flex gap-2">
               <Link to="/stock/import">
-                <Button variant="secondary" icon={<FileUp className="size-4" />} aria-label="Import items">
-                  <span className="hidden sm:inline">Import</span>
+                <Button variant="secondary" icon={<FileUp className="size-4" />} aria-label={t('Import items')}>
+                  <span className="hidden sm:inline">{t('Import')}</span>
                 </Button>
               </Link>
               {can('cost.view') && (
                 <Button variant="secondary" icon={showCost ? <EyeOff className="size-4" /> : <Eye className="size-4" />} onClick={() => void toggleCost()}>
-                  <span className="hidden sm:inline">{showCost ? 'Hide cost' : 'Show cost'}</span>
+                  <span className="hidden sm:inline">{showCost ? t('Hide cost') : t('Show cost')}</span>
                 </Button>
               )}
               <Button icon={<PackagePlus className="size-5" />} onClick={() => { setNewBarcode(''); setEditing('new'); }}>
-                <span className="hidden sm:inline">Add item</span>
+                <span className="hidden sm:inline">{t('Add item')}</span>
               </Button>
             </div>
           ) : undefined
@@ -139,19 +140,19 @@ export default function StockPage() {
       <div className="mb-3 space-y-3">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
-            <Input type="search" placeholder="Search item, barcode, category" className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search stock" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+            <Input type="search" placeholder={t('Search item, barcode, category')} className="ps-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Search stock')} />
           </div>
-          <Button variant="tint" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} aria-label="Scan barcode" />
+          <Button variant="tint" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} aria-label={t('Scan barcode')} />
         </div>
         <FilterPills
-          label="Stock filters"
+          label={t('Stock filters')}
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'low', label: 'Low stock', count: counts.low },
-            { value: 'out', label: 'Out of stock', count: counts.out },
+            { value: 'all', label: t('All') },
+            { value: 'low', label: t('Low stock'), count: counts.low },
+            { value: 'out', label: t('Out of stock'), count: counts.out },
           ]}
         />
       </div>
@@ -162,15 +163,15 @@ export default function StockPage() {
         <Card>
           <EmptyState
             icon={<Package className="size-6" />}
-            title={base.data?.length ? 'Nothing matches' : 'No items yet'}
-            body={base.data?.length ? undefined : 'Add your fast-moving items so billing is one tap.'}
+            title={base.data?.length ? t('Nothing matches') : t('No items yet')}
+            body={base.data?.length ? undefined : t('Add your fast-moving items so billing is one tap.')}
             action={
               !base.data?.length && manage ? (
                 <div className="flex flex-wrap justify-center gap-2">
-                  <Button onClick={() => setEditing('new')}>Add first item</Button>
+                  <Button onClick={() => setEditing('new')}>{t('Add first item')}</Button>
                   <Link to="/stock/import">
                     <Button variant="secondary" icon={<FileUp className="size-4" />}>
-                      Import a list
+                      {t('Import a list')}
                     </Button>
                   </Link>
                 </div>
@@ -184,14 +185,14 @@ export default function StockPage() {
             const margin = showCost && p.cost_price != null ? toMinor(p.sale_price) - toMinor(p.cost_price) : null;
             return (
               <li key={p.id} className="flex items-center gap-3 px-4 py-3">
-                <button type="button" disabled={!manage} onClick={() => setEditing(p)} className="pressable min-w-0 flex-1 text-left disabled:opacity-100">
+                <button type="button" disabled={!manage} onClick={() => setEditing(p)} className="pressable min-w-0 flex-1 text-start disabled:opacity-100">
                   <p className="truncate font-semibold">{p.name}</p>
                   <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
                     <span className="num">{formatMoney(p.sale_price)}</span>
                     {p.category && <span>· {p.category}</span>}
                     {showCost && (
                       <span className="num text-on-primary-tint">
-                        · cost {p.cost_price != null ? formatMoney(p.cost_price) : '—'}
+                        {t('· cost')}{' '}{p.cost_price != null ? formatMoney(p.cost_price) : '—'}
                         {margin !== null && ` · margin ${formatMinor(margin)}`}
                       </span>
                     )}
@@ -199,7 +200,7 @@ export default function StockPage() {
                 </button>
                 <StockBadge p={p} />
                 {manage && (
-                  <Button size="sm" variant="secondary" aria-label={`Adjust stock for ${p.name}`} onClick={() => setAdjusting(p)}>
+                  <Button size="sm" variant="secondary" aria-label={t('Adjust stock for {a}', { a: p.name })} onClick={() => setAdjusting(p)}>
                     <SlidersHorizontal className="size-4" />
                   </Button>
                 )}
@@ -210,7 +211,7 @@ export default function StockPage() {
       )}
 
       <ProductSheet product={editing} costVisible={showCost} initialBarcode={newBarcode} onClose={() => setEditing(null)} />
-      <BarcodeScannerSheet open={scanOpen} onClose={closeScan} onDetect={onScan} title="Find item by barcode" />
+      <BarcodeScannerSheet open={scanOpen} onClose={closeScan} onDetect={onScan} title={t('Find item by barcode')} />
       <AdjustStockSheet product={adjusting} onClose={() => setAdjusting(null)} />
     </div>
   );
@@ -295,7 +296,7 @@ function ProductSheet({
   };
 
   const archive = async () => {
-    if (!p || !confirm(`Remove ${p.name} from the counter? Past bills keep it.`)) return;
+    if (!p || !confirm(t('Remove {a} from the counter? Past bills keep it.', { a: p.name }))) return;
     await api(`/products/${p.id}`, { method: 'PATCH', body: { is_active: false } });
     await qc.invalidateQueries({ queryKey: ['products'] });
     onClose();
@@ -306,16 +307,16 @@ function ProductSheet({
       open={!!product}
       onClose={onClose}
       dismissible={!saving}
-      title={isNew ? 'Add item' : 'Edit item'}
+      title={isNew ? t('Add item') : t('Edit item')}
       footer={
         <div className="flex gap-2">
           {!isNew && (
             <Button variant="danger-soft" onClick={() => void archive()}>
-              Remove
+              {t('Remove')}
             </Button>
           )}
           <Button block size="lg" loading={saving} onClick={() => void save()}>
-            {isNew ? 'Add item' : 'Save'}
+            {isNew ? t('Add item') : t('Save')}
           </Button>
         </div>
       }
@@ -327,14 +328,14 @@ function ProductSheet({
           void save();
         }}
       >
-        <Field label="Item name" error={errors?.name} htmlFor="p-name">
-          <Input id="p-name" data-autofocus value={form.name} onChange={set('name')} invalid={!!errors?.name} placeholder="e.g. Atta 5kg" />
+        <Field label={t('Item name')} error={errors?.name} htmlFor="p-name">
+          <Input id="p-name" data-autofocus value={form.name} onChange={set('name')} invalid={!!errors?.name} placeholder={t('e.g. Atta 5kg')} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Sale price" error={errors?.sale_price} htmlFor="p-price">
+          <Field label={t('Sale price')} error={errors?.sale_price} htmlFor="p-price">
             <Input id="p-price" mono inputMode="decimal" value={form.sale_price} onChange={set('sale_price', true)} invalid={!!errors?.sale_price} />
           </Field>
-          <Field label="Cost price" hint={isNew || costVisible ? 'Private' : 'PIN'} error={errors?.cost_price} htmlFor="p-cost">
+          <Field label={t('Cost price')} hint={isNew || costVisible ? t('Private') : t('PIN')} error={errors?.cost_price} htmlFor="p-cost">
             <Input
               id="p-cost"
               mono
@@ -348,25 +349,25 @@ function ProductSheet({
         </div>
         <div className="grid grid-cols-3 gap-3">
           {isNew && (
-            <Field label="Opening stock" htmlFor="p-qty">
+            <Field label={t('Opening stock')} htmlFor="p-qty">
               <Input id="p-qty" mono inputMode="decimal" value={form.stock_qty} onChange={set('stock_qty', true)} placeholder="0" />
             </Field>
           )}
-          <Field label="Low alert at" htmlFor="p-low">
+          <Field label={t('Low alert at')} htmlFor="p-low">
             <Input id="p-low" mono inputMode="decimal" value={form.low_stock_threshold} onChange={set('low_stock_threshold', true)} />
           </Field>
-          <Field label="Unit" htmlFor="p-unit">
-            <Input id="p-unit" value={form.unit} onChange={set('unit')} placeholder="pc / kg / L" />
+          <Field label={t('Unit')} htmlFor="p-unit">
+            <Input id="p-unit" value={form.unit} onChange={set('unit')} placeholder={t('pc / kg / L')} />
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Category" hint="Optional" htmlFor="p-cat">
-            <Input id="p-cat" value={form.category} onChange={set('category')} placeholder="Dairy" />
+          <Field label={t('Category')} hint={t('Optional')} htmlFor="p-cat">
+            <Input id="p-cat" value={form.category} onChange={set('category')} placeholder={t('Dairy')} />
           </Field>
-          <Field label="Barcode" hint="Optional" error={errors?.barcode} htmlFor="p-bar">
+          <Field label={t('Barcode')} hint={t('Optional')} error={errors?.barcode} htmlFor="p-bar">
             <div className="flex gap-1.5">
               <Input id="p-bar" mono value={form.barcode} onChange={set('barcode')} invalid={!!errors?.barcode} />
-              <Button type="button" variant="tint" aria-label="Scan barcode" icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} />
+              <Button type="button" variant="tint" aria-label={t('Scan barcode')} icon={<ScanBarcode className="size-5" />} onClick={() => setScanOpen(true)} />
             </div>
           </Field>
         </div>
@@ -375,7 +376,7 @@ function ProductSheet({
       <BarcodeScannerSheet
         open={scanOpen}
         onClose={closeScan}
-        title="Scan this item’s barcode"
+        title={t('Scan this item’s barcode')}
         onDetect={(code) => {
           setForm((f) => ({ ...f, barcode: code }));
           return false;
@@ -424,28 +425,28 @@ function AdjustStockSheet({ product, onClose }: { product: Product | null; onClo
       title={product ? `Stock · ${product.name}` : ''}
       footer={
         <Button block size="lg" variant={mode === 'add' ? 'cash' : 'rose'} loading={saving} disabled={!(toMinor(qty || '0') > 0)} onClick={() => void save()}>
-          {mode === 'add' ? 'Add to stock' : 'Remove from stock'}
+          {mode === 'add' ? t('Add to stock') : t('Remove from stock')}
         </Button>
       }
     >
       {product && (
         <div className="space-y-4">
           <p className="num text-sm text-ink-muted">
-            Now: {formatQty(product.stock_qty)} {product.unit}
+            {t('Now:')}{' '}{formatQty(product.stock_qty)} {product.unit}
           </p>
           <SegmentedControl
             value={mode}
             onChange={setMode}
             options={[
-              { value: 'add', label: 'Restock (+)' },
-              { value: 'remove', label: 'Remove (−)' },
+              { value: 'add', label: t('Restock (+)') },
+              { value: 'remove', label: t('Remove (−)') },
             ]}
           />
-          <Field label="Quantity" htmlFor="a-qty">
+          <Field label={t('Quantity')} htmlFor="a-qty">
             <Input id="a-qty" data-autofocus mono inputMode="decimal" value={qty} onChange={(e) => setQty(sanitizeAmount(e.target.value))} placeholder="0" className="text-xl" />
           </Field>
-          <Field label="Reason" hint="Optional" htmlFor="a-reason">
-            <Input id="a-reason" value={reason} maxLength={120} onChange={(e) => setReason(e.target.value)} placeholder={mode === 'add' ? 'Distributor delivery' : 'Damaged / expired'} />
+          <Field label={t('Reason')} hint={t('Optional')} htmlFor="a-reason">
+            <Input id="a-reason" value={reason} maxLength={120} onChange={(e) => setReason(e.target.value)} placeholder={mode === 'add' ? t('Distributor delivery') : t('Damaged / expired')} />
           </Field>
         </div>
       )}

@@ -1,6 +1,9 @@
-const dShort = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
-const dTime = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
-const dFull = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+import { getLocale, t } from '../i18n';
+/** Urdu shows month names in Urdu; English and Roman Urdu use English month names. */
+export const dateLocale = () => (getLocale() === 'ur' ? 'ur-PK' : 'en-GB');
+const dShort = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short' });
+const dTime = new Intl.DateTimeFormat(getLocale() === 'ur' ? 'ur-PK' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+const dFull = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** 'YYYY-MM-DD' is a calendar day in the shop's timezone, not UTC midnight. */
 function toDate(d: string | number | Date) {
@@ -20,8 +23,8 @@ export function relativeDay(d: string | number | Date) {
   const today = new Date();
   const y = new Date();
   y.setDate(today.getDate() - 1);
-  if (date.toDateString() === today.toDateString()) return `Today, ${timeOf(date)}`;
-  if (date.toDateString() === y.toDateString()) return `Yesterday, ${timeOf(date)}`;
+  if (date.toDateString() === today.toDateString()) return t('Today, {time}', { time: timeOf(date) });
+  if (date.toDateString() === y.toDateString()) return t('Yesterday, {time}', { time: timeOf(date) });
   return `${shortDate(date)}, ${timeOf(date)}`;
 }
 

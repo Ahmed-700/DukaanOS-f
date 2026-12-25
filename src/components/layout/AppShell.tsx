@@ -6,7 +6,7 @@ import { syncStore } from '../../db/syncEngine';
 import { playAlertChime, unlockAudio } from '../../hooks/useAlertSound';
 import { useInvalidateShopData, useMe, useShop } from '../../hooks/useShopData';
 import { prefetchRoute } from '../../lib/routePrefetch';
-import { t, type MessageKey } from '../../i18n';
+import { t } from '../../i18n';
 import { useElevation } from '../auth/PinLockModal';
 import { InstallPromptBanner } from '../pwa/InstallPromptBanner';
 import { ReloadPrompt } from '../pwa/ReloadPrompt';
@@ -15,14 +15,14 @@ import { useToast } from '../ui/Toast';
 import { BottomNav } from './BottomNav';
 import { TopHeader } from './TopHeader';
 
-const NAV: Array<{ to: string; label: MessageKey; icon: typeof Home; end?: boolean; perm?: 'closing.manage' | 'team.manage' | 'purchases.manage' | 'dashboard.full' }> = [
+const NAV: Array<{ to: string; label: string; icon: typeof Home; end?: boolean; perm?: 'closing.manage' | 'team.manage' | 'purchases.manage' | 'dashboard.full' }> = [
   { to: '/', label: 'nav.dashboard', icon: Home, end: true },
   { to: '/sale', label: 'nav.pos', icon: ShoppingCart },
-  { to: '/khata', label: 'nav.khataLedger', icon: BookOpen },
+  { to: '/khata', label: t('nav.khataLedger'), icon: BookOpen },
   { to: '/stock', label: 'nav.stock', icon: Package },
   { to: '/more/expenses', label: 'nav.expenses', icon: Wallet },
   { to: '/more/suppliers', label: 'nav.suppliers', icon: Truck, perm: 'purchases.manage' },
-  { to: '/more/close-day', label: 'nav.closeDay', icon: ClipboardList, perm: 'closing.manage' },
+  { to: '/more/close-day', label: t('nav.closeDay'), icon: ClipboardList, perm: 'closing.manage' },
   { to: '/more/reports', label: 'nav.reports', icon: BarChart3, perm: 'dashboard.full' },
   { to: '/more/activity', label: 'nav.activity', icon: ReceiptText },
   { to: '/more/team', label: 'nav.team', icon: Users, perm: 'team.manage' },
@@ -59,7 +59,7 @@ export function AppShell() {
       void qc.invalidateQueries({ queryKey: ['proofs'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
       toast.info(e.data.payload?.body ?? 'New alert', {
-        label: 'Review',
+        label: t('Review'),
         onClick: () => navigate(e.data.payload?.url ?? '/?review=proofs'),
       });
     };
@@ -90,17 +90,17 @@ export function AppShell() {
   return (
     <div className="min-h-dvh md:flex">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-card px-4 py-5 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-e border-line bg-card px-4 py-5 md:flex">
         <div className="mb-6 flex items-center gap-3 px-2">
           <div className="grid size-9 place-items-center rounded-md bg-primary text-white">
             <Store className="size-5" />
           </div>
           <div>
-            <p className="text-base font-semibold leading-tight">DukaanOS</p>
+            <p className="text-base font-semibold leading-tight">{t('DukaanOS')}</p>
             <p className="text-xs text-ink-muted">{me?.membership?.role === 'owner' ? t('role.owner') : `${t('role.cashier')}${me?.membership?.display_name ? ` · ${me.membership.display_name}` : ''}`}</p>
           </div>
         </div>
-        <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
+        <nav className="flex flex-1 flex-col gap-1" aria-label={t('Main')}>
           {NAV.filter((n) => !n.perm || perms.includes(n.perm)).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}

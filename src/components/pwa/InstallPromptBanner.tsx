@@ -1,6 +1,7 @@
 import { Download, Share, X } from 'lucide-react';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { Button } from '../ui/primitives';
+import { t } from '../../i18n';
 
 export function InstallPromptBanner() {
   const { canInstall, needsIosHint, install, dismiss } = usePWAInstall();
@@ -11,19 +12,18 @@ export function InstallPromptBanner() {
       <p className="flex-1 text-sm font-semibold">
         {needsIosHint ? (
           <>
-            Install DukaanOS: tap <Share className="inline size-4 align-text-bottom" /> then “Add to Home Screen” for alerts and
-            offline use.
+            {t('Install DukaanOS: tap')}{' '}<Share className="inline size-4 align-text-bottom" />{' '}{t('then “Add to Home Screen” for alerts and offline use.')}
           </>
         ) : (
-          'Install DukaanOS for one-tap launch, offline billing and payment alerts.'
+          t('Install DukaanOS for one-tap launch, offline billing and payment alerts.')
         )}
       </p>
       {!needsIosHint && (
         <Button size="sm" onClick={() => void install()}>
-          Install
+          {t('Install')}
         </Button>
       )}
-      <button type="button" onClick={dismiss} aria-label="Dismiss" className="pressable grid size-9 place-items-center rounded-full">
+      <button type="button" onClick={dismiss} aria-label={t('Dismiss')} className="pressable grid size-9 place-items-center rounded-full">
         <X className="size-4" />
       </button>
     </div>

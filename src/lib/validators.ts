@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { z } from 'zod';
 
 /** Same rules as the server (server/src/middleware/validate.ts); the server is authoritative. */
@@ -6,27 +7,27 @@ export const phoneSchema = z
   .trim()
   .transform((v) => v.replace(/[\s-]/g, ''))
   .transform((v) => (v.startsWith('03') ? `+92${v.slice(1)}` : v.startsWith('92') ? `+${v}` : v))
-  .refine((v) => /^\+?[0-9]{10,15}$/.test(v), 'Enter a valid mobile number (03XX-XXXXXXX)');
+  .refine((v) => /^\+?[0-9]{10,15}$/.test(v), t('Enter a valid mobile number (03XX-XXXXXXX)'));
 
-export const cnicSchema = z.string().trim().regex(/^\d{5}-\d{7}-\d$/, 'CNIC must look like XXXXX-XXXXXXX-X');
+export const cnicSchema = z.string().trim().regex(/^\d{5}-\d{7}-\d$/, t('CNIC must look like XXXXX-XXXXXXX-X'));
 
 export const amountSchema = z
   .string()
   .trim()
-  .regex(/^\d{1,10}(\.\d{1,2})?$/, 'Enter a valid amount')
-  .refine((v) => Number(v) > 0, 'Amount must be more than 0');
+  .regex(/^\d{1,10}(\.\d{1,2})?$/, t('Enter a valid amount'))
+  .refine((v) => Number(v) > 0, t('Amount must be more than 0'));
 
 export const bankFieldsSchema = z.object({
-  bank_name: z.string().trim().min(2, 'Bank name is too short').max(60),
+  bank_name: z.string().trim().min(2, t('Bank name is too short')).max(60),
   account_number: z
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z0-9 -]{6,34}$/, 'Account number / IBAN should be 6–34 letters or digits'),
-  account_name: z.string().trim().min(2, 'Account title is too short').max(80),
+    .regex(/^[A-Z0-9 -]{6,34}$/, t('Account number / IBAN should be 6–34 letters or digits')),
+  account_name: z.string().trim().min(2, t('Account title is too short')).max(80),
 });
 
-export const pinSchema = z.string().regex(/^\d{4,6}$/, 'PIN must be 4–6 digits');
+export const pinSchema = z.string().regex(/^\d{4,6}$/, t('PIN must be 4–6 digits'));
 
 /** Auto-format CNIC while typing: 12345-1234567-1 */
 export function formatCnicInput(raw: string) {
@@ -55,22 +56,22 @@ export const uuid = () => crypto.randomUUID();
 export const personNameSchema = z
   .string()
   .trim()
-  .min(1, 'Enter your name')
-  .min(2, 'Name must be at least 2 letters')
-  .max(60, 'Name must be 60 characters or fewer')
-  .refine((v) => !/\d/.test(v), 'Name cannot contain numbers')
-  .refine((v) => /^\p{L}[\p{L}\p{M} .'-]*$/u.test(v), 'Name can only contain letters and spaces')
+  .min(1, t('Enter your name'))
+  .min(2, t('Name must be at least 2 letters'))
+  .max(60, t('Name must be 60 characters or fewer'))
+  .refine((v) => !/\d/.test(v), t('Name cannot contain numbers'))
+  .refine((v) => /^\p{L}[\p{L}\p{M} .'-]*$/u.test(v), t('Name can only contain letters and spaces'))
   .transform((v) => v.replace(/\s+/g, ' '));
 
 export const emailSchema = z
   .string()
   .trim()
-  .min(1, 'Enter your email address')
-  .max(254, 'Email is too long')
-  .refine((v) => !/\s/.test(v), 'Email cannot contain spaces')
-  .refine((v) => v.includes('@'), 'Email must include an @ (e.g. name@gmail.com)')
-  .refine((v) => /^[^@]+@[^@]+\.[a-z]{2,}$/i.test(v), 'Enter a complete email (e.g. name@gmail.com)')
-  .pipe(z.email('Enter a valid email address'))
+  .min(1, t('Enter your email address'))
+  .max(254, t('Email is too long'))
+  .refine((v) => !/\s/.test(v), t('Email cannot contain spaces'))
+  .refine((v) => v.includes('@'), t('Email must include an @ (e.g. name@gmail.com)'))
+  .refine((v) => /^[^@]+@[^@]+\.[a-z]{2,}$/i.test(v), t('Enter a complete email (e.g. name@gmail.com)'))
+  .pipe(z.email(t('Enter a valid email address')))
   .transform((v) => v.toLowerCase());
 
 const COMMON_DOMAINS = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'live.com'];
@@ -99,13 +100,13 @@ export const usernameSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .refine((v) => v.length > 0, 'Enter a username')
-  .refine((v) => !/\s/.test(v), 'Usernames can’t contain spaces')
-  .refine((v) => v.length >= 3 && v.length <= 24, 'Username must be 3–24 characters')
-  .refine((v) => /^[a-z0-9._]+$/.test(v), 'Use only letters, numbers, dot (.) and underscore (_)')
-  .refine((v) => /^[a-z0-9]/.test(v) && /[a-z0-9]$/.test(v), 'Username must start and end with a letter or number')
-  .refine((v) => !/[._]{2}/.test(v), 'Don’t put two dots or underscores in a row')
-  .refine((v) => !RESERVED_USERNAMES.has(v), 'That username is reserved. Pick another');
+  .refine((v) => v.length > 0, t('Enter a username'))
+  .refine((v) => !/\s/.test(v), t('Usernames can’t contain spaces'))
+  .refine((v) => v.length >= 3 && v.length <= 24, t('Username must be 3–24 characters'))
+  .refine((v) => /^[a-z0-9._]+$/.test(v), t('Use only letters, numbers, dot (.) and underscore (_)'))
+  .refine((v) => /^[a-z0-9]/.test(v) && /[a-z0-9]$/.test(v), t('Username must start and end with a letter or number'))
+  .refine((v) => !/[._]{2}/.test(v), t('Don’t put two dots or underscores in a row'))
+  .refine((v) => !RESERVED_USERNAMES.has(v), t('That username is reserved. Pick another'));
 
 /** "Ali Raza" → "ali.raza" (a starting suggestion for the owner). */
 export function suggestUsername(name: string) {

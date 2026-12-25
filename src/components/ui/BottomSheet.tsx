@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { t } from '../../i18n';
 
 interface Props {
   open: boolean;
@@ -136,8 +137,8 @@ export function BottomSheet({ open, onClose, title, children, footer, size = 'md
               type="button"
               data-sheet-close
               onClick={onClose}
-              className="pressable ml-auto mt-2 grid size-10 place-items-center rounded-full text-ink-muted hover:bg-muted md:mt-0"
-              aria-label="Close"
+              className="pressable ms-auto mt-2 grid size-10 place-items-center rounded-full text-ink-muted hover:bg-muted md:mt-0"
+              aria-label={t('Close')}
             >
               <X className="size-5" />
             </button>

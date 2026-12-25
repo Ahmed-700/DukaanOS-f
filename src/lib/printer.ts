@@ -1,3 +1,5 @@
+import { getLocale, t as tr } from '../i18n';
+import { dateLocale } from './dates';
 /**
  * Receipt printing, two ways:
  *  1. Bluetooth thermal printer (58 mm / 80 mm, ESC/POS) straight from Chrome on Android.
@@ -39,11 +41,11 @@ export function getPrinterPrefs(): PrinterPrefs {
     return {
       method: p.method === 'bluetooth' && bluetoothSupported() ? 'bluetooth' : 'dialog',
       paper: p.paper === 80 ? 80 : 58,
-      footer: typeof p.footer === 'string' ? p.footer.slice(0, 120) : 'Thank you! Please visit again.',
+      footer: typeof p.footer === 'string' ? p.footer.slice(0, 120) : tr('Thank you! Please visit again.'),
       deviceName: p.deviceName ?? null,
     };
   } catch {
-    return { method: 'dialog', paper: 58, footer: 'Thank you! Please visit again.' };
+    return { method: 'dialog', paper: 58, footer: tr('Thank you! Please visit again.') };
   }
 }
 export function setPrinterPrefs(p: PrinterPrefs) {
@@ -56,7 +58,7 @@ export const bluetoothSupported = () => typeof navigator !== 'undefined' && !!na
 const money = (v: string) => formatMinor(toMinor(v));
 const qtyText = (q: string) => String(Number(q));
 const when = (iso: string) =>
-  new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 type Row =
   | { t: 'center'; text: string; big?: boolean; bold?: boolean }
@@ -69,9 +71,9 @@ function rows(r: PrintableReceipt, footer: string): Row[] {
   const out: Row[] = [
     { t: 'center', text: r.shopName, big: true, bold: true },
     { t: 'center', text: when(r.createdAt) },
-    { t: 'center', text: r.invoiceNo ? `Bill #${r.invoiceNo}` : 'Bill (number after sync)', bold: true },
+    { t: 'center', text: r.invoiceNo ? tr('Bill #{n}', { n: r.invoiceNo }) : tr('Bill (number after sync)'), bold: true },
   ];
-  if (r.customerName) out.push({ t: 'center', text: `Customer: ${r.customerName}` });
+  if (r.customerName) out.push({ t: 'center', text: `${tr('Customer')}: ${r.customerName}` });
   out.push({ t: 'rule' });
   for (const i of r.items) {
     const q = Number(i.qty);
@@ -79,13 +81,13 @@ function rows(r: PrintableReceipt, footer: string): Row[] {
     out.push({ t: 'item', name: i.name, detail: `${qtyText(i.qty)} × ${formatMinor(Math.round(unit))}`, amount: money(i.line_total) });
   }
   out.push({ t: 'rule' });
-  if (r.discount && toMinor(r.discount) > 0) out.push({ t: 'pair', left: 'Discount', right: `−${money(r.discount)}` });
-  out.push({ t: 'pair', left: 'TOTAL', right: money(r.total), bold: true, big: true });
-  if (toMinor(r.paid.cash) > 0) out.push({ t: 'pair', left: 'Cash', right: money(r.paid.cash) });
-  if (toMinor(r.paid.bank) > 0) out.push({ t: 'pair', left: 'Bank transfer', right: money(r.paid.bank) });
-  if (toMinor(r.paid.credit) > 0) out.push({ t: 'pair', left: 'On khata', right: money(r.paid.credit) });
-  if (r.balanceAfter != null && r.customerName) out.push({ t: 'pair', left: 'Khata balance now', right: money(r.balanceAfter), bold: true });
-  if (r.servedBy) out.push({ t: 'center', text: `Served by ${r.servedBy}` });
+  if (r.discount && toMinor(r.discount) > 0) out.push({ t: 'pair', left: tr('Discount'), right: `−${money(r.discount)}` });
+  out.push({ t: 'pair', left: tr('TOTAL'), right: money(r.total), bold: true, big: true });
+  if (toMinor(r.paid.cash) > 0) out.push({ t: 'pair', left: tr('Cash'), right: money(r.paid.cash) });
+  if (toMinor(r.paid.bank) > 0) out.push({ t: 'pair', left: tr('Bank transfer'), right: money(r.paid.bank) });
+  if (toMinor(r.paid.credit) > 0) out.push({ t: 'pair', left: tr('On khata'), right: money(r.paid.credit) });
+  if (r.balanceAfter != null && r.customerName) out.push({ t: 'pair', left: tr('Khata balance now'), right: money(r.balanceAfter), bold: true });
+  if (r.servedBy) out.push({ t: 'center', text: tr('Served by {name}', { name: r.servedBy }) });
   if (footer.trim()) out.push({ t: 'gap' }, { t: 'center', text: footer.trim() });
   return out;
 }
@@ -97,8 +99,15 @@ export function renderReceiptCanvas(r: PrintableReceipt, paper: PaperWidth, foot
   const pad = 6;
   const base = paper === 80 ? 26 : 22;
   const big = Math.round(base * 1.45);
-  const lh = (px: number) => Math.round(px * 1.3);
-  const font = (px: number, bold?: boolean) => `${bold ? '700' : '500'} ${px}px "Instrument Sans", Arial, sans-serif`;
+  const rtl = getLocale() === 'ur';
+  // Nastaliq letters are tall: give Urdu receipts more line height.
+  const lh = (px: number) => Math.round(px * (rtl ? 1.9 : 1.3));
+  const font = (px: number, bold?: boolean) => `${bold ? '700' : '500'} ${px}px ${rtl ? '"Noto Nastaliq Urdu", ' : ''}"Instrument Sans", Arial, sans-serif`;
+  // In Urdu the label sits on the right and the amount on the left.
+  const START = rtl ? W - pad : pad;
+  const END = rtl ? pad : W - pad;
+  const startAlign: CanvasTextAlign = rtl ? 'right' : 'left';
+  const endAlign: CanvasTextAlign = rtl ? 'left' : 'right';
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d')!;
 
@@ -126,7 +135,9 @@ export function renderReceiptCanvas(r: PrintableReceipt, paper: PaperWidth, foot
       if (!paint) return;
       ctx.font = font(px, bold);
       ctx.textAlign = align;
-      ctx.fillText(s, x, y + px);
+      // Each line reads in its own script's direction (English names stay left-to-right).
+      ctx.direction = rtl && /[\u0600-\u06FF]/.test(s) ? 'rtl' : 'ltr';
+      ctx.fillText(s, x, y + (rtl ? px * 1.35 : px));
     };
     for (const row of rows(r, footer)) {
       if (row.t === 'gap') y += base / 2;
@@ -149,16 +160,16 @@ export function renderReceiptCanvas(r: PrintableReceipt, paper: PaperWidth, foot
         }
       } else if (row.t === 'pair') {
         const px = row.big ? big : base;
-        text(row.left, pad, px, row.bold);
-        text(row.right, W - pad, px, row.bold, 'right');
+        text(row.left, START, px, row.bold, startAlign);
+        text(row.right, END, px, row.bold, endAlign);
         y += lh(px);
       } else {
         for (const line of wrap(row.name, base, true, W - pad * 2)) {
-          text(line, pad, base, true);
+          text(line, START, base, true, startAlign);
           y += lh(base);
         }
-        text(row.detail, pad + 8, base);
-        text(row.amount, W - pad, base, false, 'right');
+        text(row.detail, rtl ? START - 8 : START + 8, base, false, startAlign);
+        text(row.amount, END, base, false, endAlign);
         y += lh(base) + 2;
       }
     }
@@ -228,7 +239,7 @@ async function findWritable(server: BluetoothRemoteGATTServer) {
       if (ch.properties.writeWithoutResponse || ch.properties.write) return ch;
     }
   }
-  throw new Error('This device doesn’t look like a receipt printer.');
+  throw new Error(tr('This device doesn’t look like a receipt printer.'));
 }
 
 async function open(d: BluetoothDevice) {
@@ -241,7 +252,7 @@ async function open(d: BluetoothDevice) {
 
 /** Ask the user to pick their printer (must be called from a tap). */
 export async function pairPrinter(): Promise<string> {
-  if (!bluetoothSupported()) throw new Error('This browser can’t use Bluetooth. Use Chrome on Android, or the print dialog.');
+  if (!bluetoothSupported()) throw new Error(tr('This browser can’t use Bluetooth. Use Chrome on Android, or the print dialog.'));
   const d = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: PRINTER_SERVICES });
   await open(d);
   return d.name ?? 'Printer';
@@ -307,10 +318,11 @@ export function receiptHtml(r: PrintableReceipt, paper: PaperWidth, footer: stri
       return `<p class="b">${esc(row.name)}</p><p class="pair"><span class="d">${esc(row.detail)}</span><span>${esc(row.amount)}</span></p>`;
     })
     .join('');
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Receipt</title><style>
+  const rtl = getLocale() === 'ur';
+  return `<!doctype html><html lang="${rtl ? 'ur' : 'en'}" dir="${rtl ? 'rtl' : 'ltr'}"><head><meta charset="utf-8"><title>Receipt</title><style>
 @page { size: ${paper}mm auto; margin: 2mm; }
 * { box-sizing: border-box; }
-body { margin: 0; width: ${paper - 4}mm; font: 500 ${paper === 80 ? 12 : 10.5}pt "Instrument Sans", Arial, sans-serif; color: #000; }
+body { margin: 0; width: ${paper - 4}mm; font: 500 ${paper === 80 ? 12 : 10.5}pt ${rtl ? '"Noto Nastaliq Urdu", ' : ''}"Instrument Sans", Arial, sans-serif; line-height: ${rtl ? 1.9 : 1.3}; color: #000; }
 p { margin: 0 0 1.5mm; }
 .c { text-align: center; } .b { font-weight: 700; } .big { font-size: 1.4em; }
 .pair { display: flex; justify-content: space-between; gap: 2mm; } .d { padding-left: 2mm; }
@@ -324,7 +336,16 @@ export function printWithDialog(r: PrintableReceipt) {
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true');
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-  frame.srcdoc = receiptHtml(r, paper, footer);
+  // The receipt frame is its own document: give it the app's @font-face rules (Urdu font too).
+  const faces: string[] = [];
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      for (const rule of Array.from(sheet.cssRules)) if (rule instanceof CSSFontFaceRule) faces.push(rule.cssText);
+    } catch {
+      /* cross-origin sheet */
+    }
+  }
+  frame.srcdoc = receiptHtml(r, paper, footer).replace('</style>', `${faces.join('\n')}</style>`);
   frame.onload = () => {
     const w = frame.contentWindow!;
     w.focus();

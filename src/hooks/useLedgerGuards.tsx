@@ -8,6 +8,7 @@ import { relativeDay } from '../lib/dates';
 import type { DuplicateInfo } from '../types/api';
 import type { Customer } from '../types/database';
 import { useShop } from './useShopData';
+import { t } from '../i18n';
 
 /** Same fingerprint as server itemSignature(): product id (or name) x qty-in-hundredths. */
 export function itemSignature(items: Array<{ product_id: string | null; name: string; qtyMinor: number }>) {
@@ -52,27 +53,26 @@ export function useLedgerGuards() {
       if (features.creditLimits && creditMinor > 0 && limit > 0 && after > limit) {
         const over = after - limit;
         const go = await confirm({
-          title: 'Over credit limit',
+          title: t('Over credit limit'),
           tone: 'rose',
-          confirmLabel: 'Owner override',
+          confirmLabel: t('Owner override'),
           cancelLabel: 'Go back',
           body: (
             <div className="space-y-2">
               <p>
-                This puts <b className="text-ink">{customer.name}</b> at <b className="num text-rose">{formatMinor(after)}</b>, over
-                their limit of <span className="num">{formatMinor(limit)}</span> by{' '}
+                {t('This puts')}{' '}<b className="text-ink">{customer.name}</b>{' '}{t('at')}{' '}<b className="num text-rose">{formatMinor(after)}</b>{t(', over their limit of')}{' '}<span className="num">{formatMinor(limit)}</span>{' '}{t('by')}{' '}
                 <b className="num text-rose">{formatMinor(over)}</b>.
               </p>
-              <p>The owner's PIN is needed to allow it.</p>
+              <p>{t('The owner\'s PIN is needed to allow it.')}</p>
             </div>
           ),
         });
         if (!go) return { ok: false };
         if (!navigator.onLine) {
           await confirm({
-            title: 'Connect to approve',
-            body: 'Owner override needs an internet connection. Take cash or a smaller credit amount for now.',
-            confirmLabel: 'OK',
+            title: t('Connect to approve'),
+            body: t('Owner override needs an internet connection. Take cash or a smaller credit amount for now.'),
+            confirmLabel: t('OK'),
           });
           return { ok: false };
         }
@@ -110,16 +110,16 @@ export function useLedgerGuards() {
       }
       if (dup) {
         const go = await confirm({
-          title: 'Possible duplicate',
+          title: t('Possible duplicate'),
           tone: 'amber',
-          confirmLabel: 'Record anyway',
+          confirmLabel: t('Record anyway'),
           cancelLabel: "Don't record",
           body: (
             <p>
-              {formatMinor(args.totalMinor)} was already recorded for <b className="text-ink">{customer.name}</b>{' '}
+              {formatMinor(args.totalMinor)}{' '}{t('was already recorded for')}{' '}<b className="text-ink">{customer.name}</b>{' '}
               {relativeDay(dup.created_at)}
               {dup.invoice_no ? ` (Bill #${dup.invoice_no})` : ''}
-              {dup.identical_items ? ' with the same items' : ''}. Record this one too?
+              {dup.identical_items ? t(' with the same items') : ''}{t('. Record this one too?')}
             </p>
           ),
         });

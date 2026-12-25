@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 /**
  * Turning a shopkeeper's spreadsheet into product rows.
  * Everything here runs on the phone; the server validates every row again.
@@ -6,14 +7,14 @@
 export type ImportField = 'name' | 'sale_price' | 'cost_price' | 'stock_qty' | 'unit' | 'category' | 'barcode' | 'low_stock_threshold';
 
 export const FIELD_LABELS: Record<ImportField, string> = {
-  name: 'Item name',
-  sale_price: 'Sale price',
-  cost_price: 'Cost price',
-  stock_qty: 'Stock',
-  unit: 'Unit',
-  category: 'Category',
-  barcode: 'Barcode',
-  low_stock_threshold: 'Low alert at',
+  name: t('Item name'),
+  sale_price: t('Sale price'),
+  cost_price: t('Cost price'),
+  stock_qty: t('Stock'),
+  unit: t('Unit'),
+  category: t('Category'),
+  barcode: t('Barcode'),
+  low_stock_threshold: t('Low alert at'),
 };
 
 export const FIELDS = Object.keys(FIELD_LABELS) as ImportField[];
@@ -106,14 +107,14 @@ export interface Sheet {
 
 /** Read .csv / .txt / .xlsx into a grid of strings. Blank rows inside are kept so row numbers match. */
 export async function readSpreadsheet(file: File): Promise<Sheet> {
-  if (file.size > MAX_FILE_BYTES) throw new Error('This file is bigger than 5 MB. Split it into smaller files.');
+  if (file.size > MAX_FILE_BYTES) throw new Error(t('This file is bigger than 5 MB. Split it into smaller files.'));
   const name = file.name.toLowerCase();
   let grid: string[][];
   if (name.endsWith('.xlsx')) {
     const { readSheet } = await import('read-excel-file/browser');
     grid = (await readSheet(file)).map((r) => r.map(cellText));
   } else if (name.endsWith('.xls')) {
-    throw new Error('Old .xls files can’t be read. In Excel, choose Save As → Excel Workbook (.xlsx) or CSV.');
+    throw new Error(t('Old .xls files can’t be read. In Excel, choose Save As → Excel Workbook (.xlsx) or CSV.'));
   } else {
     grid = parseCsv(await file.text()).map((r) => r.map((c) => c.trim()));
   }
@@ -167,7 +168,7 @@ export function toImportRows(grid: string[][], mapping: Partial<Record<ImportFie
 /** A ready-made template so people know which columns to fill. */
 export function templateCsv() {
   return [
-    'Item name,Sale price,Cost price,Stock,Unit,Category,Barcode',
+    t('Item name,Sale price,Cost price,Stock,Unit,Category,Barcode'),
     'Atta 5kg,950,880,20,pc,Staples,',
     'Sugar 1kg,160,150,40,kg,Staples,',
     'Lux Soap,120,105,36,pc,Household,8961000123456',

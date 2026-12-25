@@ -153,6 +153,47 @@
 @utility num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  /* Amounts and phone numbers keep their own left-to-right order inside Urdu text. */
+  unicode-bidi: plaintext;
+}
+
+/* ---------------------------------------------------------------- Urdu (اردو)
+ * Nastaliq for Urdu letters; Latin letters and digits fall through to the usual fonts.
+ * Nastaliq is tall, so lines get more room; buttons and inputs keep their fixed heights. */
+html[lang='ur'] {
+  --font-sans: 'Noto Nastaliq Urdu', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Noto Nastaliq Urdu', 'Alata', ui-sans-serif, system-ui, sans-serif;
+  /* Digits stay monospaced; any Urdu word inside a number badge uses Nastaliq. */
+  --font-mono: 'Red Hat Mono', 'Noto Nastaliq Urdu', ui-monospace, monospace;
+}
+.num * {
+  unicode-bidi: plaintext;
+}
+/* English names (shop, customers, items) keep their own direction inside Urdu screens, so
+   long ones are cut at the end, not the start. */
+[dir='rtl'] .truncate {
+  unicode-bidi: plaintext;
+}
+html[lang='ur'] body {
+  font-family: var(--font-sans);
+}
+html[lang='ur'] *:not(.num) {
+  line-height: 1.9;
+}
+html[lang='ur'] .tracking-wide,
+html[lang='ur'] .uppercase {
+  letter-spacing: 0; /* letter-spacing breaks joined Urdu letters */
+}
+/* Arrows and chevrons point the other way when reading right to left. */
+[dir='rtl'] .lucide-chevron-right,
+[dir='rtl'] .lucide-chevron-left,
+[dir='rtl'] .lucide-arrow-left,
+[dir='rtl'] .lucide-arrow-right,
+[dir='rtl'] .lucide-arrow-up-right,
+[dir='rtl'] .lucide-arrow-down-left,
+[dir='rtl'] .lucide-send,
+[dir='rtl'] .lucide-corner-down-left {
+  transform: scaleX(-1);
 }
 
 /* Immediate, GPU-only press feedback (transform/opacity only). */

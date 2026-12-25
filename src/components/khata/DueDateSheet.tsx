@@ -7,6 +7,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
 import { DueDatePicker } from './DueDatePicker';
+import { t } from '../../i18n';
 
 /** Set, change or clear a customer's "pay by" date. */
 export function DueDateSheet({ customer, open, onClose }: { customer: Customer; open: boolean; onClose: () => void }) {
@@ -42,11 +43,11 @@ export function DueDateSheet({ customer, open, onClose }: { customer: Customer; 
       title={`Pay-by date · ${customer.name}`}
       footer={
         <Button block size="lg" loading={busy} disabled={value === (customer.due_date ?? null)} onClick={() => void save()}>
-          Save
+          {t('Save')}
         </Button>
       }
     >
-      <DueDatePicker value={value} onChange={setValue} label="Will pay by" />
+      <DueDatePicker value={value} onChange={setValue} label={t('Will pay by')} />
     </BottomSheet>
   );
 }

@@ -15,6 +15,7 @@ import { formatMinor, formatMoney, fromMinor, toMinor } from '../lib/currency';
 import { relativeDay } from '../lib/dates';
 import { uuid } from '../lib/validators';
 import type { Supplier, SupplierEntry } from '../types/api';
+import { t } from '../i18n';
 
 /** One supplier's khata: what you bought, what you paid, what you still owe. */
 export default function SupplierLedgerPage() {
@@ -34,12 +35,12 @@ export default function SupplierLedgerPage() {
   const [openPurchase, setOpenPurchase] = useState<string | null>(null);
 
   if (q.isLoading) return <SkeletonList rows={6} />;
-  if (q.isError || !q.data) return <Card className="text-sm text-rose">{(q.error as Error)?.message ?? 'Supplier not found'}</Card>;
+  if (q.isError || !q.data) return <Card className="text-sm text-rose">{(q.error as Error)?.message ?? t('Supplier not found')}</Card>;
   const { supplier: s, entries } = q.data;
   const bal = toMinor(s.current_balance);
 
   const remove = async () => {
-    if (!(await confirm({ title: `Remove ${s.name}?`, body: 'Their history stays in your records.', confirmLabel: 'Remove', tone: 'rose' }))) return;
+    if (!(await confirm({ title: `Remove ${s.name}?`, body: t('Their history stays in your records.'), confirmLabel: t('Remove'), tone: 'rose' }))) return;
     try {
       await api(`/suppliers/${s.id}`, { method: 'PATCH', body: { is_active: false } });
       await qc.invalidateQueries({ queryKey: ['suppliers'] });
@@ -62,8 +63,8 @@ export default function SupplierLedgerPage() {
             )}
             {s.notes && <p className="mt-1 text-sm text-ink-muted">{s.notes}</p>}
           </div>
-          <div className="shrink-0 text-right">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{bal > 0 ? 'You owe' : bal < 0 ? 'Advance paid' : 'Settled'}</p>
+          <div className="shrink-0 text-end">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{bal > 0 ? t('You owe') : bal < 0 ? t('Advance paid') : t('Settled')}</p>
             <p className={`num text-[1.75rem] font-bold leading-tight ${bal > 0 ? 'text-rose dark:text-rose-accent' : bal < 0 ? 'text-cash dark:text-cash-accent' : ''}`}>
               {formatMinor(Math.abs(bal))}
             </p>
@@ -72,23 +73,23 @@ export default function SupplierLedgerPage() {
         <div className="mt-4 grid grid-cols-2 gap-2">
           <Link to={`/more/purchases/new?supplier=${s.id}`}>
             <Button block icon={<PackagePlus className="size-5" />}>
-              New purchase
+              {t('New purchase')}
             </Button>
           </Link>
           <Button block variant="cash" icon={<Banknote className="size-5" />} onClick={() => setPaying(true)}>
-            Pay supplier
+            {t('Pay supplier')}
           </Button>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button size="sm" variant="ghost" icon={<Scale className="size-4" />} onClick={() => setAdjusting(true)}>
-            Correct balance
+            {t('Correct balance')}
           </Button>
           <Button size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>
-            Edit
+            {t('Edit')}
           </Button>
           {bal === 0 && (
             <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => void remove()}>
-              Remove
+              {t('Remove')}
             </Button>
           )}
         </div>
@@ -96,7 +97,7 @@ export default function SupplierLedgerPage() {
 
       {!entries.length ? (
         <Card>
-          <EmptyState icon={<PackagePlus className="size-6" />} title="No entries yet" body="Record a purchase from this supplier, or set an opening balance with Correct balance." />
+          <EmptyState icon={<PackagePlus className="size-6" />} title={t('No entries yet')} body={t('Record a purchase from this supplier, or set an opening balance with Correct balance.')} />
         </Card>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
@@ -111,26 +112,26 @@ export default function SupplierLedgerPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">
-                    {isPurchase ? `Purchase${e.bill_number ? ` · Bill ${e.bill_number}` : ''}` : isPayment ? `Paid (${e.method})` : amt > 0 ? 'Balance increased' : 'Balance reduced'}
+                    {isPurchase ? `Purchase${e.bill_number ? ` · Bill ${e.bill_number}` : ''}` : isPayment ? `Paid (${e.method})` : amt > 0 ? t('Balance increased') : t('Balance reduced')}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
                     {relativeDay(e.created_at)}
                     {e.note && !isPurchase && ` · ${e.note}`}
                   </p>
                 </div>
-                <div className="shrink-0 text-right">
+                <div className="shrink-0 text-end">
                   <p className={`num font-semibold ${isPayment ? 'text-cash dark:text-cash-accent' : ''}`}>
                     {isPayment ? '−' : amt > 0 ? '+' : '−'}
                     {formatMinor(Math.abs(amt))}
                   </p>
-                  <p className="num text-xs text-ink-muted">bal {formatMoney(e.balance_after)}</p>
+                  <p className="num text-xs text-ink-muted">{t('bal')}{' '}{formatMoney(e.balance_after)}</p>
                 </div>
               </>
             );
             return (
               <li key={e.id}>
                 {isPurchase && e.purchase_id ? (
-                  <button type="button" className="pressable flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60" onClick={() => setOpenPurchase(e.purchase_id)}>
+                  <button type="button" className="pressable flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-muted/60" onClick={() => setOpenPurchase(e.purchase_id)}>
                     {Body}
                   </button>
                 ) : (
@@ -194,29 +195,29 @@ function PaySupplierSheet({ supplier, onClose }: { supplier: Supplier | null; on
       title={supplier ? `Pay ${supplier.name}` : ''}
       footer={
         <Button block size="lg" variant="cash" loading={busy} disabled={!(minor > 0)} onClick={() => void pay()}>
-          Pay {minor > 0 ? formatMinor(minor) : ''}
+          {t('Pay')}{' '}{minor > 0 ? formatMinor(minor) : ''}
         </Button>
       }
     >
       <div className="space-y-4">
-        <NumericKeypadInput autoFocus label="Amount" value={amount} onChange={setAmount} />
+        <NumericKeypadInput autoFocus label={t('Amount')} value={amount} onChange={setAmount} />
         {owed > 0 && (
           <Button size="sm" variant="secondary" onClick={() => setAmount(fromMinor(owed))}>
-            Full balance {formatMinor(owed)}
+            {t('Full balance')}{' '}{formatMinor(owed)}
           </Button>
         )}
         <SegmentedControl
           value={method}
           onChange={setMethod}
           options={[
-            { value: 'cash', label: 'Cash (from drawer)' },
-            { value: 'bank', label: 'Bank transfer' },
+            { value: 'cash', label: t('Cash (from drawer)') },
+            { value: 'bank', label: t('Bank transfer') },
           ]}
         />
-        <Field label="Note" hint="Optional" htmlFor="sp-note">
-          <Input id="sp-note" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Cheque no., part payment" />
+        <Field label={t('Note')} hint={t('Optional')} htmlFor="sp-note">
+          <Input id="sp-note" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('e.g. Cheque no., part payment')} />
         </Field>
-        {minor > owed && owed >= 0 && minor > 0 && <p className="text-xs text-ink-muted">This is more than you owe; the extra is kept as an advance.</p>}
+        {minor > owed && owed >= 0 && minor > 0 && <p className="text-xs text-ink-muted">{t('This is more than you owe; the extra is kept as an advance.')}</p>}
       </div>
     </BottomSheet>
   );
@@ -250,7 +251,7 @@ function AdjustSupplierSheet({ supplier, onClose }: { supplier: Supplier | null;
       );
       if (!r) return;
       await refresh(qc, supplier.id);
-      toast.success('Balance corrected');
+      toast.success(t('Balance corrected'));
       onClose();
     } catch (e) {
       toast.error((e as ApiError).message);
@@ -264,26 +265,26 @@ function AdjustSupplierSheet({ supplier, onClose }: { supplier: Supplier | null;
       open={!!supplier}
       onClose={onClose}
       dismissible={!busy}
-      title="Correct balance"
+      title={t('Correct balance')}
       footer={
         <Button block size="lg" loading={busy} disabled={!valid} onClick={() => void save()}>
-          {dir === 'up' ? 'Increase' : 'Reduce'} by {minor > 0 ? formatMinor(minor) : '…'}
+          {dir === 'up' ? t('Increase') : t('Reduce')}{' '}{t('by')}{' '}{minor > 0 ? formatMinor(minor) : '…'}
         </Button>
       }
     >
       <div className="space-y-4">
-        <p className="text-sm text-ink-muted">For opening dues from before DukaanOS, a missed bill, or a discount the supplier gave. Not for payments: use Pay supplier.</p>
+        <p className="text-sm text-ink-muted">{t('For opening dues from before DukaanOS, a missed bill, or a discount the supplier gave. Not for payments: use Pay supplier.')}</p>
         <SegmentedControl
           value={dir}
           onChange={setDir}
           options={[
-            { value: 'up', label: 'I owe more (+)' },
-            { value: 'down', label: 'I owe less (−)' },
+            { value: 'up', label: t('I owe more (+)') },
+            { value: 'down', label: t('I owe less (−)') },
           ]}
         />
-        <NumericKeypadInput label="Amount" value={amount} onChange={setAmount} />
-        <Field label="Reason" htmlFor="sa-note" error={note && note.trim().length < 3 ? 'Say why (3+ letters)' : undefined}>
-          <Input id="sa-note" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Opening balance on 1 Jan" />
+        <NumericKeypadInput label={t('Amount')} value={amount} onChange={setAmount} />
+        <Field label={t('Reason')} htmlFor="sa-note" error={note && note.trim().length < 3 ? 'Say why (3+ letters)' : undefined}>
+          <Input id="sa-note" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('e.g. Opening balance on 1 Jan')} />
         </Field>
       </div>
     </BottomSheet>

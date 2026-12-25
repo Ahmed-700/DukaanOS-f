@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, BellOff, ChevronRight, Contrast, Download, KeyRound, Landmark, LogOut, Lock, Moon, Music, SlidersHorizontal, Store, Type, UserRound, Users } from 'lucide-react';
+import { Languages, Bell, BellOff, ChevronRight, Contrast, Download, KeyRound, Landmark, LogOut, Lock, Moon, Music, SlidersHorizontal, Store, Type, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import { useElevation } from '../components/auth/PinLockModal';
@@ -13,12 +13,14 @@ import { useAuth } from '../hooks/useAuth';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { useMe, useShop } from '../hooks/useShopData';
 import { PrinterCard } from '../components/print/PrinterCard';
+import { LanguagePicker } from '../components/ui/LanguagePicker';
 import { getDisplayPrefs, setDisplayPrefs, type TextSize } from '../lib/displayPrefs';
 import { api, ApiError } from '../lib/apiClient';
 import { reminderMessage } from '../lib/whatsapp';
 import { PasswordChecklist, PasswordInput, passwordIsStrong } from '../components/auth/PasswordField';
 import { bankFieldsSchema, fieldErrors, pinSchema, usernameSchema } from '../lib/validators';
 import type { Shop } from '../types/database';
+import { t } from '../i18n';
 
 export default function SettingsPage() {
   const { data: me } = useMe();
@@ -33,7 +35,7 @@ export default function SettingsPage() {
   if (!shop) return null;
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title="Settings" />
+      <PageHeader title={t('Settings')} />
       {perms.includes('settings.manage') && <ShopSection shop={shop} />}
       {perms.includes('settings.manage') && <FeaturesSection />}
       {perms.includes('settings.manage') && <BankSection shop={shop} />}
@@ -46,13 +48,13 @@ export default function SettingsPage() {
       <PrinterCard />
       <DataSection isOwner={isOwner} />
       <p className="pb-4 text-center text-xs text-ink-muted">
-        DukaanOS · signed in as {me?.user.email ?? (me?.user.username ? `@${me.user.username}` : me?.user.phone)} ·{' '}
+        {t('DukaanOS · signed in as')}{' '}{me?.user.email ?? (me?.user.username ? `@${me.user.username}` : me?.user.phone)} ·{' '}
         <Link to="/privacy" className="underline">
-          Privacy
+          {t('Privacy')}
         </Link>{' '}
         ·{' '}
         <Link to="/terms" className="underline">
-          Terms
+          {t('Terms')}
         </Link>
       </p>
     </div>
@@ -90,7 +92,7 @@ function ShopSection({ shop }: { shop: Shop }) {
         body: { name: name.trim(), shop_type: type, default_opening_float: float || '0', duplicate_window_minutes: Number(windowMin) || 120 },
       });
       await qc.invalidateQueries({ queryKey: ['me'] });
-      toast.success('Shop updated');
+      toast.success(t('Shop updated'));
     } catch (e) {
       toast.error((e as ApiError).message);
     } finally {
@@ -100,30 +102,30 @@ function ShopSection({ shop }: { shop: Shop }) {
 
   return (
     <Card>
-      <SectionTitle icon={<Store className="size-5" />} title="Shop" />
+      <SectionTitle icon={<Store className="size-5" />} title={t('Shop')} />
       <div className="space-y-4">
-        <Field label="Shop name" htmlFor="s-name">
+        <Field label={t('Shop name')} htmlFor="s-name">
           <Input id="s-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         </Field>
         <SegmentedControl
           value={type}
           onChange={setType}
           options={[
-            { value: 'kirana', label: 'Kiryana' },
-            { value: 'medical', label: 'Medical' },
-            { value: 'general', label: 'General' },
+            { value: 'kirana', label: t('Kiryana') },
+            { value: 'medical', label: t('Medical') },
+            { value: 'general', label: t('General') },
           ]}
         />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Opening cash float" htmlFor="s-float">
+          <Field label={t('Opening cash float')} htmlFor="s-float">
             <Input id="s-float" mono inputMode="decimal" value={float} onChange={(e) => setFloat(sanitizeAmount(e.target.value))} />
           </Field>
-          <Field label="Duplicate alert" hint="min" htmlFor="s-dup">
+          <Field label={t('Duplicate alert')} hint={t('min')} htmlFor="s-dup">
             <Input id="s-dup" mono inputMode="numeric" value={windowMin} onChange={(e) => setWindowMin(e.target.value.replace(/\D/g, '').slice(0, 4))} />
           </Field>
         </div>
         <Button block disabled={!dirty} loading={saving} onClick={() => void save()}>
-          Save shop
+          {t('Save shop')}
         </Button>
       </div>
     </Card>
@@ -149,7 +151,7 @@ function BankSection({ shop }: { shop: Shop }) {
       const ok = await withElevation('Edit bank details', () => api('/shop', { method: 'PATCH', body: bankFieldsSchema.parse(form) }));
       if (ok) {
         await qc.invalidateQueries({ queryKey: ['me'] });
-        toast.success('Bank details updated');
+        toast.success(t('Bank details updated'));
       }
     } catch (e) {
       toast.error((e as ApiError).message);
@@ -167,32 +169,32 @@ function BankSection({ shop }: { shop: Shop }) {
 
   return (
     <Card>
-      <SectionTitle icon={<Landmark className="size-5" />} title="Bank transfer details" sub={`Shown in WhatsApp reminders and on the customer's record page.${pinOn ? ' Editing needs your PIN.' : ''}`} />
+      <SectionTitle icon={<Landmark className="size-5" />} title={t('Bank transfer details')} sub={t('Shown in WhatsApp reminders and on the customer\'s record page.{a}', { a: pinOn ? t(' Editing needs your PIN.') : '' })} />
       <div className="space-y-4">
-        <Field label="Bank name" error={errors?.bank_name} htmlFor="b-name">
-          <Input id="b-name" placeholder="e.g. Meezan Bank" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} invalid={!!errors?.bank_name} />
+        <Field label={t('Bank name')} error={errors?.bank_name} htmlFor="b-name">
+          <Input id="b-name" placeholder={t('e.g. Meezan Bank')} value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} invalid={!!errors?.bank_name} />
         </Field>
-        <Field label="Account number / IBAN" error={errors?.account_number} htmlFor="b-acc">
+        <Field label={t('Account number / IBAN')} error={errors?.account_number} htmlFor="b-acc">
           <Input
             id="b-acc"
             mono
-            placeholder="PK36 MEZN 0000 0000 0000 0000"
+            placeholder={t('PK36 MEZN 0000 0000 0000 0000')}
             value={form.account_number}
             onChange={(e) => setForm({ ...form, account_number: e.target.value.toUpperCase() })}
             invalid={!!errors?.account_number}
           />
         </Field>
-        <Field label="Account title" error={errors?.account_name} htmlFor="b-title">
+        <Field label={t('Account title')} error={errors?.account_name} htmlFor="b-title">
           <Input id="b-title" value={form.account_name} onChange={(e) => setForm({ ...form, account_name: e.target.value })} invalid={!!errors?.account_name} />
         </Field>
         <div>
-          <p className="mb-1.5 text-sm font-semibold">Live WhatsApp preview</p>
+          <p className="mb-1.5 text-sm font-semibold">{t('Live WhatsApp preview')}</p>
           <div className="rounded-md bg-[#e7ffdb] p-3 text-[0.8125rem] leading-5 text-slate-900 dark:bg-[#005c4b] dark:text-slate-50">
             <pre className="whitespace-pre-wrap break-words font-sans">{preview}</pre>
           </div>
         </div>
         <Button block icon={pinOn ? <Lock className="size-4" /> : undefined} disabled={!dirty} loading={saving} onClick={() => void save()}>
-          Save bank details
+          {t('Save bank details')}
         </Button>
       </div>
     </Card>
@@ -206,15 +208,15 @@ function PinSection({ hasPin }: { hasPin: boolean }) {
     <Card>
       <SectionTitle
         icon={<KeyRound className="size-5" />}
-        title="Counter PIN"
+        title={t('Counter PIN')}
         sub={
           pinOn
-            ? 'Protects cost prices, refunds, bank edits, exports and day-close lock. Auto-locks when idle or in the background.'
-            : 'PIN protection is off. Switch on “Counter PIN” under Features to use it.'
+            ? t('Protects cost prices, refunds, bank edits, exports and day-close lock. Auto-locks when idle or in the background.')
+            : t('PIN protection is off. Switch on “Counter PIN” under Features to use it.')
         }
       />
       <Button block variant="secondary" onClick={() => setOpen(true)}>
-        {hasPin ? 'Change PIN' : 'Create PIN'}
+        {hasPin ? t('Change PIN') : t('Create PIN')}
       </Button>
       <ChangePinSheet open={open} onClose={() => setOpen(false)} hasPin={hasPin} />
     </Card>
@@ -242,8 +244,8 @@ function ChangePinSheet({ open, onClose, hasPin, onSaved }: { open: boolean; onC
   const save = async () => {
     const p = pinSchema.safeParse(pin);
     if (!p.success) return setError(p.error.issues[0]!.message);
-    if (pin !== confirmPin) return setError("PINs don't match");
-    if (/^(\d)\1+$/.test(pin) || '0123456789'.includes(pin)) return setError('Pick a less obvious PIN');
+    if (pin !== confirmPin) return setError(t('PINs don\'t match'));
+    if (/^(\d)\1+$/.test(pin) || '0123456789'.includes(pin)) return setError(t('Pick a less obvious PIN'));
     setBusy(true);
     try {
       await api('/pin', { body: { pin, ...(hasPin ? { current_pin: current } : {}) } });
@@ -269,10 +271,10 @@ function ChangePinSheet({ open, onClose, hasPin, onSaved }: { open: boolean; onC
       open={open}
       onClose={onClose}
       size="sm"
-      title={hasPin ? 'Change PIN' : 'Create PIN'}
+      title={hasPin ? t('Change PIN') : t('Create PIN')}
       footer={
         <Button block size="lg" loading={busy} onClick={() => void save()}>
-          Save PIN
+          {t('Save PIN')}
         </Button>
       }
     >
@@ -305,7 +307,7 @@ function SwitchRow({ id, title, sub, checked, busy, onChange }: { id: string; ti
         onClick={() => onChange(!checked)}
         className={`pressable relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-line'}`}
       >
-        <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
+        <span className={`absolute top-0.5 start-0.5 size-6 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5 rtl:-translate-x-5' : ''}`} />
       </button>
     </div>
   );
@@ -347,28 +349,28 @@ function FeaturesSection() {
 
   return (
     <Card>
-      <SectionTitle icon={<SlidersHorizontal className="size-5" />} title="Features" sub="Keep it simple, or switch on extra controls as your shop grows." />
+      <SectionTitle icon={<SlidersHorizontal className="size-5" />} title={t('Features')} sub={t('Keep it simple, or switch on extra controls as your shop grows.')} />
       <div className="divide-y divide-line">
         <SwitchRow
           id="f-pin"
-          title="Counter PIN"
-          sub="Asks for your PIN before refunds, cost prices, bank edits, exports and day close. Locks the counter when idle."
+          title={t('Counter PIN')}
+          sub={t('Asks for your PIN before refunds, cost prices, bank edits, exports and day close. Locks the counter when idle.')}
           checked={features.pin}
           busy={busy === 'feature_pin'}
           onChange={togglePin}
         />
         <SwitchRow
           id="f-shifts"
-          title="Cashier shifts"
-          sub="Cashiers start and end a shift with a cash count, so you see each handover."
+          title={t('Cashier shifts')}
+          sub={t('Cashiers start and end a shift with a cash count, so you see each handover.')}
           checked={features.shifts}
           busy={busy === 'feature_shifts'}
           onChange={(v) => void patch('feature_shifts', v, v ? 'Shifts are on' : 'Shifts are off')}
         />
         <SwitchRow
           id="f-limits"
-          title="Credit limits"
-          sub="Set a maximum udhaar per customer. Going over needs your approval."
+          title={t('Credit limits')}
+          sub={t('Set a maximum udhaar per customer. Going over needs your approval.')}
           checked={features.creditLimits}
           busy={busy === 'feature_credit_limits'}
           onChange={(v) => void patch('feature_credit_limits', v, v ? 'Credit limits are on' : 'Credit limits are off')}
@@ -393,32 +395,38 @@ function DisplaySection() {
   };
   return (
     <Card>
-      <SectionTitle icon={<Moon className="size-5" />} title="Display" sub="Saved on this phone only." />
+      <SectionTitle icon={<Moon className="size-5" />} title={t('Display')} sub={t('Saved on this phone only.')} />
       <div className="space-y-4">
         <div>
           <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <Type className="size-4 text-ink-muted" /> Text size
+            <Languages className="size-4 text-ink-muted" /> {t('Language')}
+          </p>
+          <LanguagePicker />
+        </div>
+        <div>
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <Type className="size-4 text-ink-muted" />{' '}{t('Text size')}
           </p>
           <SegmentedControl<TextSize>
             value={prefs.size}
             onChange={(size) => update({ ...prefs, size })}
             options={[
-              { value: 'normal', label: <span className="text-sm">Normal</span> },
-              { value: 'large', label: <span className="text-base">Large</span> },
-              { value: 'xl', label: <span className="text-lg">Extra large</span> },
+              { value: 'normal', label: <span className="text-sm">{t('Normal')}</span> },
+              { value: 'large', label: <span className="text-base">{t('Large')}</span> },
+              { value: 'xl', label: <span className="text-lg">{t('Extra large')}</span> },
             ]}
           />
         </div>
         <SwitchRow
           id="d-contrast"
-          title="High contrast"
-          sub="Darker text and stronger borders, easier to read in bright light."
+          title={t('High contrast')}
+          sub={t('Darker text and stronger borders, easier to read in bright light.')}
           checked={prefs.contrast}
           onChange={(contrast) => update({ ...prefs, contrast })}
         />
         <div className="flex items-center justify-between">
           <p className="flex items-center gap-2 text-sm font-semibold">
-            <Contrast className="size-4 text-ink-muted" /> Light / dark mode
+            <Contrast className="size-4 text-ink-muted" />{' '}{t('Light / dark mode')}
           </p>
           <ThemeToggle className="border-line" />
         </div>
@@ -431,23 +439,23 @@ function NotificationsSection({ isOwner }: { isOwner: boolean }) {
   const toast = useToast();
   const { state, subscribed, busy, enable, disable } = usePushNotifications();
   const message: Record<string, string> = {
-    unsupported: 'This browser does not support push notifications.',
-    'needs-install': 'On iPhone, add DukaanOS to your Home Screen first (Share → Add to Home Screen), then turn on alerts.',
-    denied: 'Notifications are blocked. Allow them in your browser/site settings.',
-    'server-disabled': 'Push is not configured on the server yet (VAPID keys).',
+    unsupported: t('This browser does not support push notifications.'),
+    'needs-install': t('On iPhone, add DukaanOS to your Home Screen first (Share → Add to Home Screen), then turn on alerts.'),
+    denied: t('Notifications are blocked. Allow them in your browser/site settings.'),
+    'server-disabled': t('Push is not configured on the server yet (VAPID keys).'),
   };
   return (
     <Card>
       <SectionTitle
         icon={<Bell className="size-5" />}
-        title="Payment alerts"
-        sub={isOwner ? 'Get a push + the DukaanOS chime when a customer uploads a payment screenshot or a sync needs review.' : 'Alerts go to the owner’s devices.'}
+        title={t('Payment alerts')}
+        sub={isOwner ? t('Get a push + the DukaanOS chime when a customer uploads a payment screenshot or a sync needs review.') : t('Alerts go to the owner’s devices.')}
       />
       {message[state] && <p className="mb-3 rounded bg-muted p-3 text-sm text-ink-muted">{message[state]}</p>}
       <div className="grid grid-cols-2 gap-2">
         {subscribed ? (
           <Button variant="secondary" icon={<BellOff className="size-4" />} loading={busy} onClick={() => void disable()}>
-            Turn off
+            {t('Turn off')}
           </Button>
         ) : (
           <Button
@@ -456,13 +464,13 @@ function NotificationsSection({ isOwner }: { isOwner: boolean }) {
             disabled={!isOwner || ['unsupported', 'needs-install', 'denied'].includes(state)}
             onClick={async () => {
               try {
-                if (await enable()) toast.success('Alerts on for this device');
+                if (await enable()) toast.success(t('Alerts on for this device'));
               } catch (e) {
                 toast.error((e as Error).message);
               }
             }}
           >
-            Turn on alerts
+            {t('Turn on alerts')}
           </Button>
         )}
         <Button
@@ -473,7 +481,7 @@ function NotificationsSection({ isOwner }: { isOwner: boolean }) {
             void playAlertChime();
           }}
         >
-          Test chime
+          {t('Test chime')}
         </Button>
       </div>
     </Card>
@@ -507,21 +515,21 @@ function DataSection({ isOwner }: { isOwner: boolean }) {
 
   return (
     <Card>
-      <SectionTitle icon={<Download className="size-5" />} title="Data" />
+      <SectionTitle icon={<Download className="size-5" />} title={t('Data')} />
       <div className="grid gap-2">
         {isOwner && (
           <Button variant="secondary" icon={<Download className="size-4" />} loading={busy} onClick={() => void exportCsv()}>
-            Export khata (CSV)
+            {t('Export khata (CSV)')}
           </Button>
         )}
         <Button
           variant="danger-soft"
           icon={<LogOut className="size-4" />}
           onClick={() => {
-            if (confirm('Sign out? Anything still queued on this device will be lost.')) void signOut();
+            if (confirm(t('Sign out? Anything still queued on this device will be lost.'))) void signOut();
           }}
         >
-          Sign out &amp; clear this device
+          {t('Sign out & clear this device')}
         </Button>
       </div>
     </Card>
@@ -533,8 +541,8 @@ function TeamLinkCard() {
     <Link to="/more/team" className="pressable flex items-center gap-3 rounded-md border border-line bg-card p-4">
       <Users className="size-5 text-primary" />
       <div className="flex-1">
-        <p className="text-lg font-semibold">Team &amp; cashiers</p>
-        <p className="text-xs text-ink-muted">Invite cashiers, set shifts, turn access on or off</p>
+        <p className="text-lg font-semibold">{t('Team & cashiers')}</p>
+        <p className="text-xs text-ink-muted">{t('Invite cashiers, set shifts, turn access on or off')}</p>
       </div>
       <ChevronRight className="size-5 text-ink-muted" />
     </Link>
@@ -544,15 +552,15 @@ function TeamLinkCard() {
 function MyAccountCard({ name, shift }: { name: string | null; shift: string | null }) {
   return (
     <Card>
-      <SectionTitle icon={<UserRound className="size-5" />} title="My account" sub="Cashier access. Ask the owner to change your name or shift." />
+      <SectionTitle icon={<UserRound className="size-5" />} title={t('My account')} sub={t('Cashier access. Ask the owner to change your name or shift.')} />
       <div className="space-y-1 text-sm">
         <p>
-          <span className="text-ink-muted">Name: </span>
+          <span className="text-ink-muted">{t('Name:')}{' '}</span>
           <b>{name ?? '—'}</b>
         </p>
         <p>
-          <span className="text-ink-muted">Shift: </span>
-          <b className="num">{shift ?? 'Not set'}</b>
+          <span className="text-ink-muted">{t('Shift:')}{' '}</span>
+          <b className="num">{shift ?? t('Not set')}</b>
         </p>
       </div>
     </Card>
@@ -576,14 +584,14 @@ function LoginDetailsCard({ username, email, isStaff }: { username: string | nul
       const r = usernameSchema.safeParse(v);
       if (!r.success) return setError(r.error.issues[0]!.message);
     } else if (isStaff) {
-      return setError('Your account signs in with a username, so it can’t be empty');
+      return setError(t('Your account signs in with a username, so it can’t be empty'));
     }
     setBusy(true);
     setError(null);
     try {
       await api('/me/username', { method: 'PUT', body: { username: v || null } });
       await qc.invalidateQueries({ queryKey: ['me'] });
-      toast.success(v ? `You can now sign in as ${v}` : 'Username removed');
+      toast.success(v ? t('You can now sign in as {a}', { a: v }) : 'Username removed');
     } catch (e) {
       setError((e as ApiError).message);
     } finally {
@@ -595,24 +603,24 @@ function LoginDetailsCard({ username, email, isStaff }: { username: string | nul
     <Card>
       <SectionTitle
         icon={<KeyRound className="size-5" />}
-        title="Sign-in details"
-        sub={isStaff ? 'You sign in with your username and password.' : 'Your email is your main login. A username is optional: you can sign in with either.'}
+        title={t('Sign-in details')}
+        sub={isStaff ? t('You sign in with your username and password.') : t('Your email is your main login. A username is optional: you can sign in with either.')}
       />
       <div className="space-y-4">
         {email && (
           <p className="text-sm">
-            <span className="text-ink-muted">Email: </span>
+            <span className="text-ink-muted">{t('Email:')}{' '}</span>
             <b>{email}</b>
           </p>
         )}
-        <Field label="Username" hint={isStaff ? 'Required for your account' : 'Optional'} error={error} htmlFor="my-username">
+        <Field label={t('Username')} hint={isStaff ? t('Required for your account') : t('Optional')} error={error} htmlFor="my-username">
           <div className="flex gap-2">
             <Input
               id="my-username"
               mono
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="e.g. sharma.store"
+              placeholder={t('e.g. sharma.store')}
               maxLength={24}
               value={value}
               invalid={!!error}
@@ -622,13 +630,13 @@ function LoginDetailsCard({ username, email, isStaff }: { username: string | nul
               }}
             />
             <Button variant="secondary" disabled={!dirty} loading={busy} onClick={() => void save()}>
-              Save
+              {t('Save')}
             </Button>
           </div>
         </Field>
-        <p className="-mt-2 text-xs text-ink-muted">3–24 characters: letters, numbers, dot (.) and underscore (_)</p>
+        <p className="-mt-2 text-xs text-ink-muted">{t('3–24 characters: letters, numbers, dot (.) and underscore (_)')}</p>
         <Button block variant="secondary" icon={<Lock className="size-4" />} onClick={() => setPwOpen(true)}>
-          Change password
+          {t('Change password')}
         </Button>
       </div>
       <ChangePasswordSheet open={pwOpen} onClose={() => setPwOpen(false)} />
@@ -651,12 +659,12 @@ function ChangePasswordSheet({ open, onClose }: { open: boolean; onClose: () => 
   }, [open]);
 
   const save = async () => {
-    if (!passwordIsStrong(password)) return setError('Password does not meet all the rules below');
-    if (password !== confirm) return setError('Passwords do not match');
+    if (!passwordIsStrong(password)) return setError(t('Password does not meet all the rules below'));
+    if (password !== confirm) return setError(t('Passwords do not match'));
     setBusy(true);
     try {
       await api('/me/password', { body: { password } });
-      toast.success('Password changed');
+      toast.success(t('Password changed'));
       onClose();
     } catch (e) {
       setError((e as ApiError).message);
@@ -671,21 +679,21 @@ function ChangePasswordSheet({ open, onClose }: { open: boolean; onClose: () => 
       onClose={onClose}
       dismissible={!busy}
       size="sm"
-      title="Change password"
+      title={t('Change password')}
       footer={
         <Button block size="lg" loading={busy} onClick={() => void save()}>
-          Save new password
+          {t('Save new password')}
         </Button>
       }
     >
       <div className="space-y-4">
         <div>
-          <Field label="New password" htmlFor="cp-new">
+          <Field label={t('New password')} htmlFor="cp-new">
             <PasswordInput id="cp-new" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
           <PasswordChecklist password={password} />
         </div>
-        <Field label="Confirm new password" htmlFor="cp-confirm">
+        <Field label={t('Confirm new password')} htmlFor="cp-confirm">
           <PasswordInput id="cp-confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </Field>
         {error && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{error}</p>}

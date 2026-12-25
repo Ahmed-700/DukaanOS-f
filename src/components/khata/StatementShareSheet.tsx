@@ -13,6 +13,7 @@ import { Button, Field, Input, SegmentedControl } from '../ui/primitives';
 import { SkeletonBlock } from '../ui/SkeletonList';
 import { useToast } from '../ui/Toast';
 import { LinkValidityPicker } from './LinkValidityPicker';
+import { t } from '../../i18n';
 
 type Range = '7d' | '30d' | 'all' | 'custom';
 const LINK_PLACEHOLDER = '🔗 (record & Pay Now link is added when you share)';
@@ -76,7 +77,7 @@ export function StatementShareSheet({ open, onClose, customer }: { open: boolean
       return statementMessage(shop.name, q.data, rangeLabel, created);
     } catch (e) {
       if (e instanceof ApiError && e.isNetwork) {
-        toast.warning("You're offline: sharing the statement without the Pay Now link");
+        toast.warning(t('You\'re offline: sharing the statement without the Pay Now link'));
         return statementMessage(shop.name, q.data, rangeLabel, null);
       }
       toast.error((e as Error).message);
@@ -90,7 +91,7 @@ export function StatementShareSheet({ open, onClose, customer }: { open: boolean
       const text = await buildMessage();
       if (!text) return;
       const r = await shareText(text, { phone: customer.phone, prefer: customer.phone ? 'whatsapp' : 'native', title: `${customer.name}: statement` });
-      if (r === 'copied') toast.success('Copied: paste it in WhatsApp');
+      if (r === 'copied') toast.success(t('Copied: paste it in WhatsApp'));
     } finally {
       setBusy(null);
     }
@@ -100,7 +101,7 @@ export function StatementShareSheet({ open, onClose, customer }: { open: boolean
     setBusy('copy');
     try {
       const text = await buildMessage();
-      if (text && (await copyText(text))) toast.success('Statement with link copied');
+      if (text && (await copyText(text))) toast.success(t('Statement with link copied'));
     } finally {
       setBusy(null);
     }
@@ -111,37 +112,37 @@ export function StatementShareSheet({ open, onClose, customer }: { open: boolean
       open={open}
       onClose={onClose}
       dismissible={!busy}
-      title="Share statement"
+      title={t('Share statement')}
       footer={
         <div className="grid grid-cols-[auto_1fr] gap-2">
           <Button variant="secondary" icon={<Copy className="size-4" />} disabled={!q.data || !!busy} loading={busy === 'copy'} onClick={() => void onCopy()}>
-            Copy
+            {t('Copy')}
           </Button>
           <Button variant="cash" icon={<Share2 className="size-4" />} disabled={!q.data || !!busy} loading={busy === 'share'} onClick={() => void onShare()}>
-            Share on WhatsApp
+            {t('Share on WhatsApp')}
           </Button>
         </div>
       }
     >
       <div className="space-y-4">
-        <Field label="Statement period">
+        <Field label={t('Statement period')}>
           <SegmentedControl
             value={range}
             onChange={setRange}
             options={[
-              { value: '7d', label: '7 days' },
-              { value: '30d', label: '30 days' },
-              { value: 'all', label: 'All' },
-              { value: 'custom', label: 'Custom' },
+              { value: '7d', label: t('7 days') },
+              { value: '30d', label: t('30 days') },
+              { value: 'all', label: t('All') },
+              { value: 'custom', label: t('Custom') },
             ]}
           />
         </Field>
         {range === 'custom' && (
           <div className="grid grid-cols-2 gap-2">
-            <Field label="From" htmlFor="st-from">
+            <Field label={t('From')} htmlFor="st-from">
               <Input id="st-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
             </Field>
-            <Field label="To" htmlFor="st-to">
+            <Field label={t('To')} htmlFor="st-to">
               <Input id="st-to" type="date" value={to} min={from} max={isoDay(new Date())} onChange={(e) => setTo(e.target.value)} />
             </Field>
           </div>
@@ -160,15 +161,15 @@ export function StatementShareSheet({ open, onClose, customer }: { open: boolean
 
         <div className="rounded-md border border-line bg-muted p-3">
           <p className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-ink-muted">
-            Preview
+            {t('Preview')}
             {activeLink && (
               <span className="flex items-center gap-1 normal-case tracking-normal text-cash dark:text-cash-accent">
-                <Link2 className="size-3.5" /> Link ready
+                <Link2 className="size-3.5" />{' '}{t('Link ready')}
               </span>
             )}
           </p>
           {customer.pending ? (
-            <p className="text-sm text-ink-muted">Available once this customer has synced.</p>
+            <p className="text-sm text-ink-muted">{t('Available once this customer has synced.')}</p>
           ) : q.isLoading ? (
             <div className="space-y-2">
               <SkeletonBlock className="h-3 w-3/4" />

@@ -2,6 +2,7 @@ import { Camera, ImagePlus, Loader2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { compressImage, type CompressedImage } from '../../lib/imageCompressor';
 import { ImagePreviewModal } from './ImagePreviewModal';
+import { t } from '../../i18n';
 
 interface Props {
   /** Called with a <= 300 KB compressed image after the user confirms the preview. */
@@ -51,7 +52,7 @@ export function PhotoSourcePicker({ onConfirm, label = 'Payment screenshot', dis
           onClick={() => open('camera')}
           className="pressable flex h-14 items-center justify-center gap-2 rounded border border-line bg-card font-semibold hover:bg-muted"
         >
-          <Camera className="size-5 text-primary" /> Take a Photo
+          <Camera className="size-5 text-primary" />{' '}{t('Take a Photo')}
         </button>
         <button
           type="button"
@@ -59,7 +60,7 @@ export function PhotoSourcePicker({ onConfirm, label = 'Payment screenshot', dis
           onClick={() => open('gallery')}
           className="pressable flex h-14 items-center justify-center gap-2 rounded border border-line bg-card font-semibold hover:bg-muted"
         >
-          {busy ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5 text-primary" />} Media Picker
+          {busy ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5 text-primary" />}{' '}{t('Media Picker')}
         </button>
       </div>
       {error && (

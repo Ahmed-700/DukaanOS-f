@@ -11,6 +11,7 @@ import { formatMoney, formatQty, toMinor } from '../../lib/currency';
 import { relativeDay } from '../../lib/dates';
 import { phoneSchema } from '../../lib/validators';
 import type { PurchaseDetail, Supplier } from '../../types/api';
+import { t } from '../../i18n';
 
 export const useSuppliers = () =>
   useQuery({ queryKey: ['suppliers'], staleTime: 30_000, queryFn: async () => (await api<{ suppliers: Supplier[] }>('/suppliers')).suppliers });
@@ -74,10 +75,10 @@ export function SupplierFormSheet({
       open={open}
       onClose={onClose}
       dismissible={!busy}
-      title={supplier ? 'Edit supplier' : 'Add supplier'}
+      title={supplier ? t('Edit supplier') : t('Add supplier')}
       footer={
         <Button block size="lg" loading={busy} onClick={() => void save()}>
-          {supplier ? 'Save' : 'Add supplier'}
+          {supplier ? t('Save') : t('Add supplier')}
         </Button>
       }
     >
@@ -88,14 +89,14 @@ export function SupplierFormSheet({
           void save();
         }}
       >
-        <Field label="Supplier / company name" error={errors.name} htmlFor="s-name">
-          <Input id="s-name" data-autofocus maxLength={80} value={name} invalid={!!errors.name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Madina Traders" />
+        <Field label={t('Supplier / company name')} error={errors.name} htmlFor="s-name">
+          <Input id="s-name" data-autofocus maxLength={80} value={name} invalid={!!errors.name} onChange={(e) => setName(e.target.value)} placeholder={t('e.g. Madina Traders')} />
         </Field>
-        <Field label="Mobile" hint="Optional" error={errors.phone} htmlFor="s-phone">
-          <Input id="s-phone" mono inputMode="tel" value={phone} invalid={!!errors.phone} onChange={(e) => setPhone(e.target.value)} placeholder="03XX XXXXXXX" />
+        <Field label={t('Mobile')} hint={t('Optional')} error={errors.phone} htmlFor="s-phone">
+          <Input id="s-phone" mono inputMode="tel" value={phone} invalid={!!errors.phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('03XX XXXXXXX')} />
         </Field>
-        <Field label="Notes" hint="Optional" htmlFor="s-notes">
-          <Textarea id="s-notes" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Visit day, salesman name…" />
+        <Field label={t('Notes')} hint={t('Optional')} htmlFor="s-notes">
+          <Textarea id="s-notes" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('Visit day, salesman name…')} />
         </Field>
         <button type="submit" className="hidden" />
       </form>
@@ -117,7 +118,7 @@ export function PurchaseDetailSheet({ id, onClose }: { id: string | null; onClos
   const p = q.data?.purchase;
 
   return (
-    <BottomSheet open={!!id && ready} onClose={onClose} title={p ? (p.supplier_name ?? 'Cash purchase') : 'Purchase'} size="lg">
+    <BottomSheet open={!!id && ready} onClose={onClose} title={p ? (p.supplier_name ?? t('Cash purchase')) : t('Purchase')} size="lg">
       {!q.data ? (
         q.isError ? <p className="text-sm text-rose">{(q.error as Error).message}</p> : <div className="skeleton h-40 rounded-md" />
       ) : (
@@ -134,19 +135,19 @@ export function PurchaseDetailSheet({ id, onClose }: { id: string | null; onClos
                 <span className="num shrink-0 text-ink-muted">
                   {formatQty(i.qty)} {i.unit} × {formatMoney(i.unit_cost)}
                 </span>
-                <span className="num w-24 shrink-0 text-right font-semibold">{formatMoney(i.line_total)}</span>
+                <span className="num w-24 shrink-0 text-end font-semibold">{formatMoney(i.line_total)}</span>
               </li>
             ))}
           </ul>
           <div className="space-y-1 rounded-md bg-muted p-3 text-sm">
-            <Row label="Total" value={formatMoney(p!.total)} bold />
-            {toMinor(p!.paid_cash) > 0 && <Row label="Paid cash" value={formatMoney(p!.paid_cash)} />}
-            {toMinor(p!.paid_bank) > 0 && <Row label="Paid bank" value={formatMoney(p!.paid_bank)} />}
-            {toMinor(p!.on_credit) > 0 && <Row label="On credit" value={formatMoney(p!.on_credit)} />}
+            <Row label={t('Total')} value={formatMoney(p!.total)} bold />
+            {toMinor(p!.paid_cash) > 0 && <Row label={t('Paid cash')} value={formatMoney(p!.paid_cash)} />}
+            {toMinor(p!.paid_bank) > 0 && <Row label={t('Paid bank')} value={formatMoney(p!.paid_bank)} />}
+            {toMinor(p!.on_credit) > 0 && <Row label={t('On credit')} value={formatMoney(p!.on_credit)} />}
           </div>
           {q.data.bills.map((b) => (
             <Button key={b.id} variant="secondary" block icon={<FileImage className="size-4" />} onClick={() => setBillId(b.id)}>
-              View bill photo
+              {t('View bill photo')}
             </Button>
           ))}
         </div>

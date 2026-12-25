@@ -1,6 +1,7 @@
 import { Delete } from 'lucide-react';
 import { forwardRef, useId } from 'react';
 import { currencySymbol, formatMinor, toMinor } from '../../lib/currency';
+import { t } from '../../i18n';
 
 /** Keep only digits and one dot with <= 2 decimals. */
 export function sanitizeAmount(raw: string) {
@@ -46,7 +47,7 @@ export const NumericKeypadInput = forwardRef<HTMLInputElement, Props>(function N
           invalid ? 'border-rose' : 'border-line'
         }`}
       >
-        <span className={`num mr-2 text-2xl font-bold ${color}`}>{currencySymbol()}</span>
+        <span className={`num me-2 text-2xl font-bold ${color}`}>{currencySymbol()}</span>
         <input
           ref={ref}
           id={inputId}
@@ -65,7 +66,7 @@ export const NumericKeypadInput = forwardRef<HTMLInputElement, Props>(function N
           <button
             type="button"
             onClick={() => onChange('')}
-            aria-label="Clear amount"
+            aria-label={t('Clear amount')}
             className="pressable grid size-10 place-items-center rounded-full text-ink-muted hover:bg-muted"
           >
             <Delete className="size-5" />

@@ -8,7 +8,7 @@ const tab = ({ isActive }: { isActive: boolean }) =>
 /** 5-tab thumb-zone nav with the elevated centre + Sale button (mobile only). */
 export function BottomNav() {
   return (
-    <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card md:hidden">
+    <nav aria-label={t('Main')} className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card md:hidden">
       <div className="mx-auto flex max-w-md items-end px-2">
         <NavLink to="/" end className={tab}>
           <Home className="size-5" /> {t('nav.home')}

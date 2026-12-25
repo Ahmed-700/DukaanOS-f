@@ -13,6 +13,7 @@ import { receiptMessage } from '../../lib/whatsapp';
 import { BottomSheet } from '../ui/BottomSheet';
 import { Button, Input } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
+import { t } from '../../i18n';
 
 export interface ReceiptData {
   client_tx_id: string;
@@ -60,7 +61,7 @@ export function ReceiptSuccessSheet({ receipt, onNewSale }: { receipt: ReceiptDa
       onClose={onNewSale}
       footer={
         <Button block size="lg" icon={<Plus className="size-5" />} onClick={onNewSale} data-autofocus>
-          New sale
+          {t('New sale')}
         </Button>
       }
     >
@@ -69,10 +70,10 @@ export function ReceiptSuccessSheet({ receipt, onNewSale }: { receipt: ReceiptDa
         <p className="num text-[1.75rem] font-bold leading-[34px]">{formatMinor(toMinor(receipt.total))}</p>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
           {invoiceNo ? (
-            <>Bill #{invoiceNo} saved</>
+            <>{t('Bill #')}{invoiceNo}{' '}{t('saved')}</>
           ) : (
             <>
-              <CloudUpload className="size-4 text-amber-accent" /> Saved on this device · syncing
+              <CloudUpload className="size-4 text-amber-accent" />{' '}{t('Saved on this device · syncing')}
             </>
           )}
           {receipt.customerName && <> · {receipt.customerName}</>}
@@ -90,16 +91,16 @@ export function ReceiptSuccessSheet({ receipt, onNewSale }: { receipt: ReceiptDa
         ))}
       </ul>
       <div className="mb-4 flex flex-wrap justify-center gap-2 text-xs font-semibold">
-        {toMinor(receipt.paid.cash) > 0 && <span className="rounded-full bg-cash-tint px-2.5 py-1 text-on-cash-tint">Cash {formatMinor(toMinor(receipt.paid.cash))}</span>}
-        {toMinor(receipt.paid.bank) > 0 && <span className="rounded-full bg-primary-tint px-2.5 py-1 text-on-primary-tint">Bank {formatMinor(toMinor(receipt.paid.bank))}</span>}
-        {toMinor(receipt.paid.credit) > 0 && <span className="rounded-full bg-rose-tint px-2.5 py-1 text-on-rose-tint">Khata {formatMinor(toMinor(receipt.paid.credit))}</span>}
+        {toMinor(receipt.paid.cash) > 0 && <span className="rounded-full bg-cash-tint px-2.5 py-1 text-on-cash-tint">{t('Cash')}{' '}{formatMinor(toMinor(receipt.paid.cash))}</span>}
+        {toMinor(receipt.paid.bank) > 0 && <span className="rounded-full bg-primary-tint px-2.5 py-1 text-on-primary-tint">{t('Bank')}{' '}{formatMinor(toMinor(receipt.paid.bank))}</span>}
+        {toMinor(receipt.paid.credit) > 0 && <span className="rounded-full bg-rose-tint px-2.5 py-1 text-on-rose-tint">{t('Khata')}{' '}{formatMinor(toMinor(receipt.paid.credit))}</span>}
       </div>
 
       {receipt.customerId && toMinor(receipt.paid.credit) > 0 && (
         <div className="mb-4 rounded-md bg-muted p-3">
           <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
             <CalendarClock className="size-4 text-ink-muted" />
-            {due ? <>Pay by {formatDue(due)}</> : 'When will they pay?'}
+            {due ? <>{t('Pay by')}{' '}{formatDue(due)}</> : t('When will they pay?')}
           </p>
           <div className="flex flex-wrap gap-2">
             {DUE_PRESETS.map((p) => {
@@ -149,20 +150,20 @@ export function ReceiptSuccessSheet({ receipt, onNewSale }: { receipt: ReceiptDa
             })
           }
         >
-          Print receipt
+          {t('Print receipt')}
         </Button>
         <Link to="/more/settings#printer" className="pressable grid place-items-center rounded px-3 text-xs font-semibold text-ink-muted underline">
-          Printer setup
+          {t('Printer setup')}
         </Link>
       </div>
 
-      <p className="mb-1.5 text-sm font-semibold">WhatsApp receipt</p>
+      <p className="mb-1.5 text-sm font-semibold">{t('WhatsApp receipt')}</p>
       <div className="flex gap-2">
-        <Input mono inputMode="tel" placeholder="03XX XXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="Customer WhatsApp number" />
-        <Button variant="cash" icon={<Send className="size-4" />} onClick={() => void shareText(text, { phone, prefer: phone ? 'whatsapp' : 'native', title: 'Receipt' })}>
-          Send
+        <Input mono inputMode="tel" placeholder={t('03XX XXXXXXX')} value={phone} onChange={(e) => setPhone(e.target.value)} aria-label={t('Customer WhatsApp number')} />
+        <Button variant="cash" icon={<Send className="size-4" />} onClick={() => void shareText(text, { phone, prefer: phone ? 'whatsapp' : 'native', title: t('Receipt') })}>
+          {t('Send')}
         </Button>
-        <Button variant="secondary" aria-label="Copy receipt" onClick={async () => (await copyText(text)) && toast.success('Receipt copied')}>
+        <Button variant="secondary" aria-label={t('Copy receipt')} onClick={async () => (await copyText(text)) && toast.success(t('Receipt copied'))}>
           <Copy className="size-4" />
         </Button>
       </div>

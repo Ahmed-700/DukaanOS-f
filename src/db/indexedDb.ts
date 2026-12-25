@@ -131,6 +131,6 @@ export async function wipeLocalData() {
   await Promise.allSettled([deleteDB(DB_NAME), deleteDB(SHARE_DB)]);
   if ('caches' in window) {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => !k.startsWith('workbox-precache')).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => !k.startsWith('workbox-precache') && k !== 'urdu-font').map((k) => caches.delete(k)));
   }
 }

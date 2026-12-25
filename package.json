@@ -25,6 +25,7 @@
   "dependencies": {
     "@fontsource/alata": "^6.0.0",
     "@fontsource/instrument-sans": "^6.0.0",
+    "@fontsource/noto-nastaliq-urdu": "^6.0.0",
     "@fontsource/red-hat-mono": "^6.0.0",
     "@supabase/auth-js": "^2.121.0",
     "@tanstack/query-async-storage-persister": "^5.108.10",

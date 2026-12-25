@@ -9,6 +9,7 @@ import { SkeletonList } from '../components/ui/SkeletonList';
 import { useCustomers, useShop, type CustomerFilter } from '../hooks/useShopData';
 import { daysLate } from '../lib/dueDates';
 import { formatMinor, toMinor } from '../lib/currency';
+import { ps, t } from '../i18n';
 
 const FILTERS: CustomerFilter[] = ['all', 'due', 'past_due', 'overdue', 'advance', 'over_limit'];
 
@@ -36,34 +37,34 @@ export default function KhataListPage() {
   return (
     <div>
       <PageHeader
-        title="Khata"
+        title={t('Khata')}
         subtitle={
           <>
-            To collect <span className="num font-semibold text-rose dark:text-rose-accent">{formatMinor(counts.receivable)}</span> from {counts.due} customer{counts.due === 1 ? '' : 's'}
+            {t('To collect')}{' '}<span className="num font-semibold text-rose dark:text-rose-accent">{formatMinor(counts.receivable)}</span>{' '}{t('from')}{' '}{counts.due}{' '}{t('customer')}{counts.due === 1 ? '' : ps()}
           </>
         }
         action={
           <Button icon={<UserPlus className="size-5" />} onClick={() => setAdding(true)}>
-            <span className="hidden sm:inline">New customer</span>
+            <span className="hidden sm:inline">{t('New customer')}</span>
           </Button>
         }
       />
       <div className="mb-3 space-y-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
-          <Input type="search" placeholder="Search name or phone" className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search customers" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+          <Input type="search" placeholder={t('Search name or phone')} className="ps-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Search customers')} />
         </div>
         <FilterPills
-          label="Khata filters"
+          label={t('Khata filters')}
           value={filter}
           onChange={(f) => setParams(f === 'all' ? {} : { filter: f }, { replace: true })}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'due', label: 'Due', count: counts.due },
-            ...(counts.past_due ? [{ value: 'past_due' as const, label: 'Date passed', count: counts.past_due }] : []),
-            { value: 'overdue', label: 'Overdue', count: counts.overdue },
-            ...(features.creditLimits ? [{ value: 'over_limit' as const, label: 'Over limit', count: counts.over_limit }] : []),
-            { value: 'advance', label: 'Advance' },
+            { value: 'all', label: t('All') },
+            { value: 'due', label: t('Due'), count: counts.due },
+            ...(counts.past_due ? [{ value: 'past_due' as const, label: t('Date passed'), count: counts.past_due }] : []),
+            { value: 'overdue', label: t('Overdue'), count: counts.overdue },
+            ...(features.creditLimits ? [{ value: 'over_limit' as const, label: t('Over limit'), count: counts.over_limit }] : []),
+            { value: 'advance', label: t('Advance') },
           ]}
         />
       </div>
@@ -76,9 +77,9 @@ export default function KhataListPage() {
         <Card>
           <EmptyState
             icon={<BookOpen className="size-6" />}
-            title={q ? 'No matches' : filter === 'all' ? 'No customers yet' : 'Nobody here'}
-            body={filter === 'overdue' ? 'Customers whose oldest unpaid credit is 7+ days old show up here.' : 'Add a customer to start their khata.'}
-            action={filter === 'all' && !q ? <Button onClick={() => setAdding(true)}>Add customer</Button> : undefined}
+            title={q ? t('No matches') : filter === 'all' ? t('No customers yet') : t('Nobody here')}
+            body={filter === 'overdue' ? t('Customers whose oldest unpaid credit is 7+ days old show up here.') : t('Add a customer to start their khata.')}
+            action={filter === 'all' && !q ? <Button onClick={() => setAdding(true)}>{t('Add customer')}</Button> : undefined}
           />
         </Card>
       ) : (

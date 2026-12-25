@@ -1,5 +1,7 @@
+import { dateLocale } from '../../lib/dates';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatMinor, toMinor } from '../../lib/currency';
+import { ps, t } from '../../i18n';
 
 export interface DayPoint {
   date: string; // YYYY-MM-DD
@@ -7,8 +9,8 @@ export interface DayPoint {
   bills: number;
 }
 
-const shortDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const longDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const shortDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
+const longDay = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 
 /** 0 / 2,500 / 5,000 ... compact once the axis reaches 10,000 (one style per axis). */
 function niceMax(v: number) {
@@ -82,19 +84,19 @@ export function DailySalesChart({ days }: { days: DayPoint[] }) {
       {table ? (
         <div className="max-h-72 overflow-y-auto rounded-md border border-line">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-muted text-left text-xs text-ink-muted">
+            <thead className="sticky top-0 bg-muted text-start text-xs text-ink-muted">
               <tr>
-                <th className="px-3 py-2 font-semibold">Day</th>
-                <th className="px-3 py-2 text-right font-semibold">Bills</th>
-                <th className="px-3 py-2 text-right font-semibold">Sales</th>
+                <th className="px-3 py-2 font-semibold">{t('Day')}</th>
+                <th className="px-3 py-2 text-end font-semibold">{t('Bills')}</th>
+                <th className="px-3 py-2 text-end font-semibold">{t('Sales')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {days.map((d) => (
                 <tr key={d.date}>
                   <td className="px-3 py-1.5">{longDay(d.date)}</td>
-                  <td className="num px-3 py-1.5 text-right">{d.bills}</td>
-                  <td className="num px-3 py-1.5 text-right">{formatMinor(toMinor(d.sales))}</td>
+                  <td className="num px-3 py-1.5 text-end">{d.bills}</td>
+                  <td className="num px-3 py-1.5 text-end">{formatMinor(toMinor(d.sales))}</td>
                 </tr>
               ))}
             </tbody>
@@ -103,12 +105,13 @@ export function DailySalesChart({ days }: { days: DayPoint[] }) {
       ) : (
         <div
           ref={wrap}
+          dir="ltr"
           className="relative touch-pan-y select-none"
           onPointerMove={(e) => pick(e.clientX)}
           onPointerDown={(e) => pick(e.clientX)}
           onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
         >
-          <svg width={width} height={H} role="img" aria-label={`Sales per day, ${shortDay(days[0]!.date)} to ${shortDay(days[days.length - 1]!.date)}`}>
+          <svg width={width} height={H} role="img" aria-label={t('Sales per day, {a} to {b}', { a: shortDay(days[0]!.date), b: shortDay(days[days.length - 1]!.date) })}>
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={left} x2={width - 4} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth={1} />
@@ -148,14 +151,14 @@ export function DailySalesChart({ days }: { days: DayPoint[] }) {
               <p className="font-semibold">{longDay(a.date)}</p>
               <p className="num">{formatMinor(toMinor(a.sales))}</p>
               <p className="text-ink-muted">
-                {a.bills} bill{a.bills === 1 ? '' : 's'}
+                {a.bills}{' '}{t('bill')}{a.bills === 1 ? '' : ps()}
               </p>
             </div>
           )}
         </div>
       )}
       <button type="button" className="mt-2 text-xs font-semibold text-primary underline" onClick={() => setTable((t) => !t)}>
-        {table ? 'Show as chart' : 'Show as table'}
+        {table ? t('Show as chart') : t('Show as table')}
       </button>
     </div>
   );

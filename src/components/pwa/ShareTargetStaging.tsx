@@ -8,6 +8,7 @@ import type { Customer } from '../../types/database';
 import { CustomerPicker } from '../khata/CustomerPicker';
 import { Button, Card, EmptyState, PageHeader } from '../ui/primitives';
 import { SkeletonBlock } from '../ui/SkeletonList';
+import { t } from '../../i18n';
 
 /**
  * Inbound Web Share Target. The service worker stores the shared screenshot in IndexedDB
@@ -54,9 +55,9 @@ export function ShareTargetStaging() {
       <Card>
         <EmptyState
           icon={<Inbox className="size-6" />}
-          title="Nothing shared"
-          body="Share a banking screenshot to DukaanOS from your gallery or banking app and it will appear here."
-          action={<Button onClick={() => navigate('/')}>Go to dashboard</Button>}
+          title={t('Nothing shared')}
+          body={t('Share a banking screenshot to DukaanOS from your gallery or banking app and it will appear here.')}
+          action={<Button onClick={() => navigate('/')}>{t('Go to dashboard')}</Button>}
         />
       </Card>
     );
@@ -64,11 +65,11 @@ export function ShareTargetStaging() {
 
   return (
     <div className="mx-auto max-w-md">
-      <PageHeader title="Shared screenshot" subtitle={files.length > 1 ? `${files.length} files waiting` : 'Attach it to a customer'} />
+      <PageHeader title={t('Shared screenshot')} subtitle={files.length > 1 ? t('{a} files waiting', { a: files.length }) : t('Attach it to a customer')} />
       <Card className="space-y-4">
         <div className="grid min-h-48 place-items-center overflow-hidden rounded-md border border-line bg-muted">
           {img ? (
-            <img src={img.url} alt="Shared screenshot preview" className="max-h-[45dvh] w-auto object-contain" />
+            <img src={img.url} alt={t('Shared screenshot preview')} className="max-h-[45dvh] w-auto object-contain" />
           ) : error ? (
             <span className="flex items-center gap-2 p-6 text-sm text-rose">
               <ImageOff className="size-5" /> {error}
@@ -79,7 +80,7 @@ export function ShareTargetStaging() {
         </div>
         {img && (
           <p className="num text-center text-xs text-ink-muted">
-            {formatBytes(current.blob.size)} → {formatBytes(img.size)} ({img.type === 'image/webp' ? 'WEBP' : 'JPEG'})
+            {formatBytes(current.blob.size)} → {formatBytes(img.size)} ({img.type === 'image/webp' ? t('WEBP') : t('JPEG')})
           </p>
         )}
         {current.text && <p className="rounded bg-muted p-3 text-sm">{current.text}</p>}
@@ -89,14 +90,14 @@ export function ShareTargetStaging() {
           icon={<User className="size-4" />}
           onClick={() => setPickerOpen(true)}
         >
-          {customer ? customer.name : 'Choose customer'}
+          {customer ? customer.name : t('Choose customer')}
         </Button>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="danger-soft" onClick={() => void discard()}>
-            Discard
+            {t('Discard')}
           </Button>
           <Button variant="cash" disabled={!img || !customer} onClick={() => setSheetOpen(true)}>
-            Continue
+            {t('Continue')}
           </Button>
         </div>
       </Card>

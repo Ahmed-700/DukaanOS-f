@@ -11,6 +11,7 @@ import { api } from '../lib/apiClient';
 import type { TeamMember } from '../types/api';
 import type { ActivityItem } from '../types/database';
 import { ActivityRow } from './DashboardPage';
+import { t } from '../i18n';
 
 type Kind = 'all' | 'sale' | 'payment' | 'credit' | 'refund' | 'expense' | 'purchase' | 'supplier_payment';
 
@@ -46,37 +47,37 @@ export default function ActivityPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={seeAll ? 'Activity' : 'My activity'} subtitle={seeAll ? 'Bills, payments, credit notes and expenses: who did what' : 'Your bills, payments, refunds and expenses'} />
+      <PageHeader title={seeAll ? t('Activity') : t('My activity')} subtitle={seeAll ? t('Bills, payments, credit notes and expenses: who did what') : t('Your bills, payments, refunds and expenses')} />
       <div className="mb-3 space-y-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
-          <Input type="search" placeholder="Search bill # or customer" className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search activity" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+          <Input type="search" placeholder={t('Search bill # or customer')} className="ps-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Search activity')} />
         </div>
         <FilterPills
-          label="Activity type"
+          label={t('Activity type')}
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'sale', label: 'Sales' },
-            { value: 'payment', label: 'Payments' },
-            { value: 'credit', label: 'Khata' },
-            { value: 'refund', label: 'Refunds' },
-            { value: 'expense', label: 'Expenses' },
+            { value: 'all', label: t('All') },
+            { value: 'sale', label: t('Sales') },
+            { value: 'payment', label: t('Payments') },
+            { value: 'credit', label: t('Khata') },
+            { value: 'refund', label: t('Refunds') },
+            { value: 'expense', label: t('Expenses') },
             ...(seeAll
               ? [
-                  { value: 'purchase' as const, label: 'Purchases' },
-                  { value: 'supplier_payment' as const, label: 'Supplier payments' },
+                  { value: 'purchase' as const, label: t('Purchases') },
+                  { value: 'supplier_payment' as const, label: t('Supplier payments') },
                 ]
               : []),
           ]}
         />
         {seeAll && people.length > 1 && (
           <FilterPills
-            label="Team member"
+            label={t('Team member')}
             value={member}
             onChange={setMember}
-            options={[{ value: 'all', label: 'Everyone' }, ...people.map((m) => ({ value: m.user_id, label: m.display_name ?? (m.role === 'owner' ? 'Owner' : 'Cashier') }))]}
+            options={[{ value: 'all', label: t('Everyone') }, ...people.map((m) => ({ value: m.user_id, label: m.display_name ?? (m.role === 'owner' ? t('Owner') : t('Cashier')) }))]}
           />
         )}
       </div>
@@ -84,7 +85,7 @@ export default function ActivityPage() {
         <SkeletonList rows={8} />
       ) : !rows.length ? (
         <Card>
-          <EmptyState icon={<ReceiptText className="size-6" />} title="Nothing here yet" />
+          <EmptyState icon={<ReceiptText className="size-6" />} title={t('Nothing here yet')} />
         </Card>
       ) : (
         <Card className="py-1">
@@ -106,7 +107,7 @@ export default function ActivityPage() {
           </ul>
           {query.hasNextPage && (
             <Button block variant="ghost" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-              Load more
+              {t('Load more')}
             </Button>
           )}
         </Card>

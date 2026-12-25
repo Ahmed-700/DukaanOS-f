@@ -36,7 +36,7 @@ function LegalLayout({ title, children }: { title: string; children: ReactNode }
         <article className="rounded-md border border-line bg-card p-5 md:p-8">
           <h1 className="font-display text-3xl">{title}</h1>
           <p className="mt-1 text-sm text-ink-muted">Last updated: {LAST_UPDATED}</p>
-          <div className="mt-6 space-y-6 text-[0.9375rem] leading-7 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_p+p]:mt-2">{children}</div>
+          <div className="mt-6 space-y-6 text-[0.9375rem] leading-7 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:ms-5 [&_li]:list-disc [&_p+p]:mt-2">{children}</div>
         </article>
         <p className="mt-4 text-center text-xs text-ink-muted">
           <Link to="/privacy" className="underline">

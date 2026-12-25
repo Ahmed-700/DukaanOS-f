@@ -8,6 +8,7 @@ import { Input } from '../ui/primitives';
 import { SkeletonList } from '../ui/SkeletonList';
 import { CustomerFormSheet } from './CustomerFormSheet';
 import { AgingChip, initials } from './CustomerRow';
+import { t } from '../../i18n';
 
 export function CustomerPicker({
   open,
@@ -27,18 +28,18 @@ export function CustomerPicker({
 
   return (
     <>
-      <BottomSheet open={open && !adding} onClose={onClose} title="Choose customer">
+      <BottomSheet open={open && !adding} onClose={onClose} title={t('Choose customer')}>
         <div className="sticky top-0 z-10 -mx-1 bg-card px-1 pb-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
-            <Input data-autofocus placeholder="Search name or phone" className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Search className="absolute start-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+            <Input data-autofocus placeholder={t('Search name or phone')} className="ps-10" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <button
             type="button"
             onClick={() => setAdding(true)}
             className="pressable mt-2 flex h-12 w-full items-center gap-3 rounded border border-dashed border-primary/50 px-3 font-semibold text-primary hover:bg-primary-tint"
           >
-            <UserPlus className="size-5" /> {q.trim() ? `Add "${q.trim()}"` : 'New customer'}
+            <UserPlus className="size-5" /> {q.trim() ? `Add "${q.trim()}"` : t('New customer')}
           </button>
         </div>
         {isLoading ? (
@@ -52,7 +53,7 @@ export function CustomerPicker({
                   <button
                     type="button"
                     onClick={() => onPick(c)}
-                    className="pressable flex w-full items-center gap-3 py-3 text-left hover:bg-muted/60"
+                    className="pressable flex w-full items-center gap-3 py-3 text-start hover:bg-muted/60"
                   >
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-tint text-xs font-bold text-on-primary-tint">{initials(c.name)}</span>
                     <span className="min-w-0 flex-1">
@@ -71,7 +72,7 @@ export function CustomerPicker({
                 </li>
               );
             })}
-            {!list.length && <li className="py-8 text-center text-sm text-ink-muted">No customers found</li>}
+            {!list.length && <li className="py-8 text-center text-sm text-ink-muted">{t('No customers found')}</li>}
           </ul>
         )}
       </BottomSheet>

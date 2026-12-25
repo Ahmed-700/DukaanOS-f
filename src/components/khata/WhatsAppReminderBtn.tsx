@@ -11,6 +11,7 @@ import { BottomSheet } from '../ui/BottomSheet';
 import { Button } from '../ui/primitives';
 import { useToast } from '../ui/Toast';
 import { LinkValidityPicker } from './LinkValidityPicker';
+import { t } from '../../i18n';
 
 /**
  * Reminder: balance + the shop's bank details + a read-only record link (/r/:token) with
@@ -35,7 +36,7 @@ export function WhatsAppReminderBtn({ customer, block = true }: { customer: Cust
 
   const start = () => {
     if (!shop?.bank_name || !shop.account_number) {
-      toast.warning('Add your bank details in Settings first');
+      toast.warning(t('Add your bank details in Settings first'));
       return;
     }
     setOpen(true);
@@ -55,13 +56,13 @@ export function WhatsAppReminderBtn({ customer, block = true }: { customer: Cust
           link = (await api<ShareLinkResponse>(`/customers/${customer.id}/share-link`, { body: { days, purpose: 'reminder' } })).url;
         } catch (e) {
           if (!(e instanceof ApiError && e.isNetwork)) throw e;
-          toast.info('Offline: sending without the record link');
+          toast.info(t('Offline: sending without the record link'));
         }
       }
       const text = reminderMessage({ shop, customerName: customer.name, balance: customer.current_balance, link, linkDays: days, dueDate: customer.due_date });
-      const outcome = await shareText(text, { phone: customer.phone, prefer: customer.phone ? 'whatsapp' : 'native', title: 'Payment reminder' });
-      if (outcome === 'copied') toast.success('Reminder copied: paste it in WhatsApp');
-      if (outcome === 'failed') toast.error('Could not open WhatsApp');
+      const outcome = await shareText(text, { phone: customer.phone, prefer: customer.phone ? 'whatsapp' : 'native', title: t('Payment reminder') });
+      if (outcome === 'copied') toast.success(t('Reminder copied: paste it in WhatsApp'));
+      if (outcome === 'failed') toast.error(t('Could not open WhatsApp'));
       setOpen(false);
     } catch (e) {
       toast.error((e as Error).message);
@@ -73,26 +74,26 @@ export function WhatsAppReminderBtn({ customer, block = true }: { customer: Cust
   return (
     <>
       <Button block={block} variant="outline-cash" size="lg" disabled={!due} icon={<Send className="size-5" />} onClick={start}>
-        Send WhatsApp Reminder
+        {t('Send WhatsApp Reminder')}
       </Button>
       <BottomSheet
         open={open}
         onClose={() => setOpen(false)}
         dismissible={!busy}
         size="sm"
-        title="Send reminder"
+        title={t('Send reminder')}
         footer={
           <Button block size="lg" variant="cash" loading={busy} icon={<Send className="size-5" />} onClick={() => void send()}>
-            Send on WhatsApp
+            {t('Send on WhatsApp')}
           </Button>
         }
       >
         <div className="space-y-4">
           <p className="text-sm text-ink-muted">
-            {customer.name} gets their balance, your bank details and a link to view their record and tap <b>Pay Now</b>.
+            {customer.name}{' '}{t('gets their balance, your bank details and a link to view their record and tap')}{' '}<b>{t('Pay Now')}</b>.
           </p>
           {customer.pending ? (
-            <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">This customer hasn’t synced yet, so the reminder goes without a link.</p>
+            <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">{t('This customer hasn’t synced yet, so the reminder goes without a link.')}</p>
           ) : (
             <LinkValidityPicker
               value={days}
