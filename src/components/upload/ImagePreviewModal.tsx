@@ -9,11 +9,13 @@ export function ImagePreviewModal({
   onRetake,
   onUse,
   onCancel,
+  hint = t('Make sure the amount and date are readable.'),
 }: {
   image: CompressedImage | null;
   onRetake: () => void;
   onUse: () => void;
   onCancel: () => void;
+  hint?: string;
 }) {
   return (
     <BottomSheet
@@ -40,7 +42,7 @@ export function ImagePreviewModal({
             {image.width}×{image.height} · {formatBytes(image.size)}{' '}{t('(from')}{' '}{formatBytes(image.originalSize)}) ·{' '}
             {image.type === 'image/webp' ? t('WEBP') : t('JPEG')}
           </p>
-          <p className="mt-1 text-center text-xs text-ink-muted">{t('Make sure the amount and date are readable.')}</p>
+          <p className="mt-1 text-center text-xs text-ink-muted">{hint}</p>
         </>
       )}
     </BottomSheet>

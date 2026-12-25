@@ -56,7 +56,10 @@ function encode(canvas: HTMLCanvasElement, type: string, quality: number) {
   );
 }
 
-export async function compressImage(file: Blob, opts: { maxDimension?: number; maxBytes?: number } = {}): Promise<CompressedImage> {
+export async function compressImage(
+  file: Blob,
+  opts: { maxDimension?: number; maxBytes?: number; qualities?: number[] } = {},
+): Promise<CompressedImage> {
   const maxBytes = opts.maxBytes ?? MAX_BYTES;
   if (!file.type.startsWith('image/')) throw new Error(t('Pick a photo (JPG, PNG or WEBP)'));
   if (file.size > MAX_INPUT_BYTES) throw new Error(t('That photo is too large (max 25 MB)'));
@@ -81,7 +84,7 @@ export async function compressImage(file: Blob, opts: { maxDimension?: number; m
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img.source, 0, 0, w, h);
 
-      for (const q of [0.82, 0.72, 0.62, 0.52, 0.42]) {
+      for (const q of opts.qualities ?? [0.82, 0.72, 0.62, 0.52, 0.42]) {
         const blob = await encode(canvas, type, q);
         if (blob.size <= maxBytes) {
           best = { blob, w, h };
@@ -93,7 +96,7 @@ export async function compressImage(file: Blob, opts: { maxDimension?: number; m
   } finally {
     img.close();
   }
-  if (!best) throw new Error(t('Could not shrink this photo under 300 KB. Try a clearer crop'));
+  if (!best) throw new Error(t('Could not shrink this photo enough. Try a clearer crop'));
 
   const url = URL.createObjectURL(best.blob);
   return {
@@ -107,5 +110,14 @@ export async function compressImage(file: Blob, opts: { maxDimension?: number; m
     revoke: () => URL.revokeObjectURL(url),
   };
 }
+
+/**
+ * Product photos: up to 800 px on the long side (sharp on any phone screen, tiny on disk),
+ * high quality first; if it's still over the cap, the picture gets smaller rather than
+ * blurrier (quality never drops below 0.7). Typical result: 40–90 KB WEBP, never over 150 KB.
+ */
+export const PRODUCT_PHOTO_MAX_BYTES = 150 * 1024;
+export const compressProductPhoto = (file: Blob) =>
+  compressImage(file, { maxDimension: 800, maxBytes: PRODUCT_PHOTO_MAX_BYTES, qualities: [0.85, 0.8, 0.75, 0.7] });
 
 export const formatBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);

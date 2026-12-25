@@ -30,6 +30,8 @@ export interface Product {
   low_stock_threshold: Money;
   is_active: boolean;
   is_low?: boolean;
+  /** Public photo address (optional). */
+  image_url?: string | null;
   updated_at: string;
 }
 

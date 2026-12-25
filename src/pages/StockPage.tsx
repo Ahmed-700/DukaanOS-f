@@ -3,6 +3,7 @@ import { Eye, EyeOff, FileUp, Package, PackagePlus, ScanBarcode, Search, Sliders
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { BarcodeScannerSheet } from '../components/scan/BarcodeScannerSheet';
+import { ProductPhotoField, type PhotoChange } from '../components/upload/ProductPhotoField';
 import { z } from 'zod';
 import { useElevation } from '../components/auth/PinLockModal';
 import { StockBadge } from '../components/pos/ProductQuickCard';
@@ -185,6 +186,9 @@ export default function StockPage() {
             const margin = showCost && p.cost_price != null ? toMinor(p.sale_price) - toMinor(p.cost_price) : null;
             return (
               <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                {p.image_url && (
+                  <img src={p.image_url} alt="" loading="lazy" decoding="async" className="size-11 shrink-0 rounded border border-line bg-white object-contain" />
+                )}
                 <button type="button" disabled={!manage} onClick={() => setEditing(p)} className="pressable min-w-0 flex-1 text-start disabled:opacity-100">
                   <p className="truncate font-semibold">{p.name}</p>
                   <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
@@ -248,10 +252,12 @@ function ProductSheet({
   const [form, setForm] = useState<z.input<typeof ProductSchema>>({ name: '', sale_price: '', cost_price: '', stock_qty: '', low_stock_threshold: '5', category: '', barcode: '', unit: 'pc' });
   const [errors, setErrors] = useState<Record<string, string> | null>(null);
   const [saving, setSaving] = useState(false);
+  const [photo, setPhoto] = useState<PhotoChange>({ kind: 'keep' });
 
   useEffect(() => {
     if (!product) return;
     setErrors(null);
+    setPhoto({ kind: 'keep' });
     setForm({
       name: p?.name ?? '',
       sale_price: p ? String(Number(p.sale_price)) : '',
@@ -284,9 +290,24 @@ function ProductSheet({
       // Cost is only sent when it's visible (PIN-elevated); the server ignores it otherwise.
       if (isNew || costVisible) body.cost_price = form.cost_price || null;
       if (isNew) body.stock_qty = form.stock_qty || '0';
-      await api(isNew ? '/products' : `/products/${p!.id}`, { method: isNew ? 'POST' : 'PATCH', body });
+      const saved = await api<Product>(isNew ? '/products' : `/products/${p!.id}`, { method: isNew ? 'POST' : 'PATCH', body });
+      const id = isNew ? saved.id : p!.id;
+      // The photo goes up after the item is saved, so a slow upload never loses the item.
+      let photoFailed = false;
+      try {
+        if (photo.kind === 'new') {
+          const f = new FormData();
+          f.append('photo', photo.image.blob, photo.image.type === 'image/webp' ? 'item.webp' : 'item.jpg');
+          await api(`/products/${id}/image`, { form: f });
+        } else if (photo.kind === 'remove') {
+          await api(`/products/${id}/image`, { method: 'DELETE' });
+        }
+      } catch {
+        photoFailed = true;
+      }
       await qc.invalidateQueries({ queryKey: ['products'] });
-      toast.success(isNew ? `${form.name} added` : 'Item updated');
+      if (photoFailed) toast.error(t('Item saved, but the photo didn’t upload. Open the item and try again.'));
+      else toast.success(isNew ? t('{a} added', { a: form.name }) : t('Item updated'));
       onClose();
     } catch (e) {
       toast.error((e as ApiError).message);
@@ -328,6 +349,7 @@ function ProductSheet({
           void save();
         }}
       >
+        <ProductPhotoField currentUrl={p?.image_url} change={photo} onChange={setPhoto} name={form.name} />
         <Field label={t('Item name')} error={errors?.name} htmlFor="p-name">
           <Input id="p-name" data-autofocus value={form.name} onChange={set('name')} invalid={!!errors?.name} placeholder={t('e.g. Atta 5kg')} />
         </Field>

@@ -8,7 +8,7 @@ export function StockBadge({ p }: { p: Product }) {
   if (qty <= 0) return <span className="rounded-full bg-rose-tint px-2 py-0.5 text-[0.6875rem] font-semibold text-on-rose-tint">{t('Out')}</span>;
   return (
     <span className={`num rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${low ? 'bg-rose-tint text-on-rose-tint' : 'bg-cash-tint text-on-cash-tint'}`}>
-      {formatQty(p.stock_qty)} {low ? 'left' : t('in stock')}
+      {formatQty(p.stock_qty)} {low ? t('left') : t('in stock')}
     </span>
   );
 }
@@ -30,6 +30,15 @@ export function ProductQuickCard({ p, inCartQty, onAdd }: { p: Product; inCartQt
           <span className="num grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-xs font-bold text-white">×{formatQty(inCartQty / 100)}</span>
         )}
       </div>
+      {p.image_url && (
+        <img
+          src={p.image_url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="mt-2 h-16 w-full rounded bg-white object-contain"
+        />
+      )}
       <div className="mt-2">
         <p className="line-clamp-2 font-semibold leading-tight">{p.name}</p>
         <p className="num mt-0.5 text-sm font-semibold text-on-primary-tint">

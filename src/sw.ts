@@ -67,6 +67,26 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Product photos (public Supabase Storage URLs that never change at a given address):
+// cache-first so the counter grid shows them instantly and offline. Kept to the newest 500.
+const PHOTO_CACHE = 'product-images';
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET' || !event.request.url.includes('/storage/v1/object/public/product-images/')) return;
+  event.respondWith(
+    caches.open(PHOTO_CACHE).then(async (cache) => {
+      const hit = await cache.match(event.request);
+      if (hit) return hit;
+      const res = await fetch(event.request);
+      if (res.ok || res.type === 'opaque') {
+        await cache.put(event.request, res.clone());
+        const keys = await cache.keys();
+        if (keys.length > 500) await Promise.all(keys.slice(0, keys.length - 500).map((k) => cache.delete(k)));
+      }
+      return res;
+    }),
+  );
+});
+
 // Fonts are self-hosted and precached above. Drop the caches older versions kept for Google Fonts.
 self.addEventListener('activate', (event) => {
   event.waitUntil(Promise.all(['google-fonts-css', 'google-fonts'].map((n) => caches.delete(n))));
