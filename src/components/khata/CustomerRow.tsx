@@ -1,5 +1,6 @@
 import { ChevronRight, CloudUpload } from 'lucide-react';
 import { Link } from 'react-router';
+import { useShop } from '../../hooks/useShopData';
 import { formatMinor, toMinor } from '../../lib/currency';
 import type { AgingBucket, Customer } from '../../types/database';
 import { Pill } from '../ui/primitives';
@@ -37,7 +38,8 @@ export function CreditMeter({ balance, limit }: { balance: string; limit: string
 
 export function CustomerRow({ c }: { c: Customer }) {
   const bal = toMinor(c.current_balance);
-  const overLimit = toMinor(c.credit_limit) > 0 && bal > toMinor(c.credit_limit);
+  const { features } = useShop();
+  const overLimit = features.creditLimits && toMinor(c.credit_limit) > 0 && bal > toMinor(c.credit_limit);
   return (
     <Link to={`/khata/${c.id}`} className="pressable flex items-center gap-3 px-4 py-3 hover:bg-muted/60">
       <div className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-tint text-sm font-bold text-on-primary-tint">{initials(c.name)}</div>
@@ -46,17 +48,17 @@ export function CustomerRow({ c }: { c: Customer }) {
           <p className="truncate font-semibold">{c.name}</p>
           {c.pending && <CloudUpload className="size-3.5 shrink-0 text-amber-accent" aria-label="Not synced yet" />}
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5">
-          {c.phone && <span className="num text-xs text-ink-muted">{c.phone}</span>}
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          {c.phone && <span className="num min-w-0 max-w-full truncate text-xs text-ink-muted">{c.phone}</span>}
           <AgingChip aging={c.aging} days={c.aging_days} />
           {overLimit && <Pill tone="rose">Over limit</Pill>}
         </div>
       </div>
-      <div className="text-right">
+      <div className="shrink-0 text-right">
         <p className={`num text-base font-semibold ${bal > 0 ? 'text-rose dark:text-rose-accent' : bal < 0 ? 'text-cash dark:text-cash-accent' : 'text-ink-muted'}`}>
           {formatMinor(Math.abs(bal))}
         </p>
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{bal > 0 ? 'Due' : bal < 0 ? 'Advance' : 'Settled'}</p>
+        <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-ink-muted">{bal > 0 ? 'Due' : bal < 0 ? 'Advance' : 'Settled'}</p>
       </div>
       <ChevronRight className="size-4 shrink-0 text-ink-muted" />
     </Link>

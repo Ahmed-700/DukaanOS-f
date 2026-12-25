@@ -40,7 +40,7 @@ export function LinkValidityPicker({
             }`}
           >
             {d}
-            <span className={`mt-0.5 font-sans text-[10px] font-medium ${value === d ? 'text-white/80' : 'text-ink-muted'}`}>{d === 1 ? 'day' : 'days'}</span>
+            <span className={`mt-0.5 font-sans text-[0.625rem] font-medium ${value === d ? 'text-white/80' : 'text-ink-muted'}`}>{d === 1 ? 'day' : 'days'}</span>
           </button>
         ))}
       </div>

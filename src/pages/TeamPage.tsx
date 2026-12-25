@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AtSign, CheckCircle2, Clock, Copy, KeyRound, Loader2, MoreHorizontal, Phone, Send, Share2, ShieldCheck, Trash2, UserPlus, Users, Wand2, XCircle } from 'lucide-react';
 import { SendLoginSheet, type SendLoginTarget } from '../components/team/SendLoginSheet';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { PasswordChecklist, PasswordInput, passwordIsStrong } from '../components/auth/PasswordField';
 import { BottomSheet } from '../components/ui/BottomSheet';
 import { useConfirm } from '../components/ui/ConfirmDialog';
@@ -39,7 +40,7 @@ function loginStatus(m: TeamMember): string | null {
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export default function TeamPage() {
-  const { shop } = useShop();
+  const { shop, features } = useShop();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<TeamMember | null>(null);
   const [sending, setSending] = useState<SendLoginTarget | null>(null);
@@ -63,6 +64,17 @@ export default function TeamPage() {
         <Card className="text-sm text-rose">{(q.error as Error)?.message ?? 'Could not load team'}</Card>
       ) : (
         <div className="space-y-6">
+          {!features.pin && q.data.members.some((m) => m.role === 'cashier') && (
+            <div className="flex items-start gap-3 rounded-md bg-amber-tint p-3 text-sm text-on-amber-tint">
+              <ShieldCheck className="mt-0.5 size-5 shrink-0" />
+              <p className="flex-1">
+                You have a cashier now. Turn on <b>Counter PIN</b> so refunds, cost prices and bank details need your PIN.
+              </p>
+              <Link to="/more/settings" className="pressable shrink-0 font-semibold underline">
+                Turn on
+              </Link>
+            </div>
+          )}
           <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
             {q.data.members.map((m) => (
               <li key={m.id} className="flex items-center gap-3 px-4 py-3">
@@ -84,7 +96,7 @@ export default function TeamPage() {
                       </>
                     )}
                   </p>
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-[0.6875rem] text-ink-muted">
                     {m.last_seen_at ? `Last active ${relativeDay(m.last_seen_at)}` : 'Hasn’t signed in yet'}
                     {loginStatus(m) && ` · ${loginStatus(m)}`}
                     {!m.has_pin && m.last_seen_at && ' · no PIN yet'}
@@ -132,9 +144,9 @@ export default function TeamPage() {
               <li>✅ Make sales (cash, bank, khata, split)</li>
               <li>✅ Khata: You Gave / You Got</li>
               <li>✅ Add customers, send reminders &amp; statements</li>
-              <li>✅ Refunds with their PIN and a reason</li>
+              <li>✅ Refunds {features.pin ? 'with their PIN and a reason' : 'with a reason you can see'}</li>
               <li>✅ Add cash expenses (see only their own)</li>
-              <li>✅ Start / end their shift</li>
+              {features.shifts && <li>✅ Start / end their shift</li>}
               <li>❌ Prices, stock changes, cost prices</li>
               <li>❌ Approve payments, day close, settings, team</li>
             </ul>

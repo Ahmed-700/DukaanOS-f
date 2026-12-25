@@ -33,7 +33,7 @@ export interface GuardResult {
 export function useLedgerGuards() {
   const confirm = useConfirm();
   const { creditOverride } = useElevation();
-  const { shop } = useShop();
+  const { shop, features } = useShop();
 
   return useCallback(
     async (args: {
@@ -49,7 +49,7 @@ export function useLedgerGuards() {
       // ---- 1. credit limit
       const limit = toMinor(customer.credit_limit);
       const after = toMinor(customer.current_balance) + creditMinor;
-      if (creditMinor > 0 && limit > 0 && after > limit) {
+      if (features.creditLimits && creditMinor > 0 && limit > 0 && after > limit) {
         const over = after - limit;
         const go = await confirm({
           title: 'Over credit limit',
@@ -128,6 +128,6 @@ export function useLedgerGuards() {
       }
       return result;
     },
-    [confirm, creditOverride, shop?.duplicate_window_minutes],
+    [confirm, creditOverride, shop?.duplicate_window_minutes, features.creditLimits],
   );
 }

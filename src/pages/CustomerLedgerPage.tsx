@@ -11,7 +11,7 @@ import { RefundModal } from '../components/pos/RefundModal';
 import { FilterPills } from '../components/ui/FilterPills';
 import { Button, Card, Pill } from '../components/ui/primitives';
 import { SkeletonBlock, SkeletonList } from '../components/ui/SkeletonList';
-import { useCustomerDetail, useCustomers } from '../hooks/useShopData';
+import { useCustomerDetail, useCustomers, useShop } from '../hooks/useShopData';
 import { ApiError } from '../lib/apiClient';
 import { formatMinor, formatMoney, toMinor } from '../lib/currency';
 import { relativeDay } from '../lib/dates';
@@ -27,6 +27,7 @@ const ENTRY_LABEL: Record<string, string> = {
 
 export default function CustomerLedgerPage() {
   const { id } = useParams();
+  const creditLimitsOn = useShop().features.creditLimits;
   const navigate = useNavigate();
   const detail = useCustomerDetail(id);
   const local = useCustomers('all', '').data?.find((c) => c.id === id);
@@ -94,12 +95,12 @@ export default function CustomerLedgerPage() {
             <p className={`text-xs font-semibold ${bal > 0 ? 'text-rose dark:text-rose-accent' : bal < 0 ? 'text-cash dark:text-cash-accent' : 'text-ink-muted'}`}>
               {bal > 0 ? 'Due' : bal < 0 ? 'Advance' : 'Settled'}
             </p>
-            <p className={`num whitespace-nowrap text-[28px] font-bold leading-[34px] ${bal > 0 ? 'text-rose dark:text-rose-accent' : bal < 0 ? 'text-cash dark:text-cash-accent' : ''}`}>
+            <p className={`num whitespace-nowrap text-[1.75rem] font-bold leading-[34px] ${bal > 0 ? 'text-rose dark:text-rose-accent' : bal < 0 ? 'text-cash dark:text-cash-accent' : ''}`}>
               {formatMinor(Math.abs(bal))}
             </p>
           </div>
         </div>
-        {toMinor(customer.credit_limit) > 0 && (
+        {creditLimitsOn && toMinor(customer.credit_limit) > 0 && (
           <div className="mt-3 space-y-1">
             <CreditMeter balance={customer.current_balance} limit={customer.credit_limit} />
             <p className="num text-xs text-ink-muted">Credit limit {formatMoney(customer.credit_limit)}</p>
@@ -167,7 +168,7 @@ export default function CustomerLedgerPage() {
                         {plus ? '+' : '−'}
                         {formatMoney(e.amount)}
                       </p>
-                      <p className="num text-[11px] text-ink-muted">Bal {formatMoney(e.balance_after)}</p>
+                      <p className="num text-[0.6875rem] text-ink-muted">Bal {formatMoney(e.balance_after)}</p>
                     </div>
                   </li>
                 );

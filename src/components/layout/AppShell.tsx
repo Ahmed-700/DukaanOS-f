@@ -4,7 +4,9 @@ import { Suspense, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { syncStore } from '../../db/syncEngine';
 import { playAlertChime, unlockAudio } from '../../hooks/useAlertSound';
-import { useInvalidateShopData, useMe } from '../../hooks/useShopData';
+import { useInvalidateShopData, useMe, useShop } from '../../hooks/useShopData';
+import { prefetchRoute } from '../../lib/routePrefetch';
+import { t, type MessageKey } from '../../i18n';
 import { useElevation } from '../auth/PinLockModal';
 import { InstallPromptBanner } from '../pwa/InstallPromptBanner';
 import { ReloadPrompt } from '../pwa/ReloadPrompt';
@@ -13,22 +15,23 @@ import { useToast } from '../ui/Toast';
 import { BottomNav } from './BottomNav';
 import { TopHeader } from './TopHeader';
 
-const NAV = [
-  { to: '/', label: 'Dashboard', icon: Home, end: true },
-  { to: '/sale', label: 'Fast Counter POS', icon: ShoppingCart },
-  { to: '/khata', label: 'Khata Ledger', icon: BookOpen },
-  { to: '/stock', label: 'Stock', icon: Package },
-  { to: '/more/expenses', label: 'Expenses & Bills', icon: Wallet },
-  { to: '/more/close-day', label: '60s Day Close', icon: ClipboardList, perm: 'closing.manage' as const },
-  { to: '/more/activity', label: 'Activity', icon: ReceiptText },
-  { to: '/more/team', label: 'Team', icon: Users, perm: 'team.manage' as const },
-  { to: '/more/settings', label: 'Settings', icon: Settings },
+const NAV: Array<{ to: string; label: MessageKey; icon: typeof Home; end?: boolean; perm?: 'closing.manage' | 'team.manage' }> = [
+  { to: '/', label: 'nav.dashboard', icon: Home, end: true },
+  { to: '/sale', label: 'nav.pos', icon: ShoppingCart },
+  { to: '/khata', label: 'nav.khataLedger', icon: BookOpen },
+  { to: '/stock', label: 'nav.stock', icon: Package },
+  { to: '/more/expenses', label: 'nav.expenses', icon: Wallet },
+  { to: '/more/close-day', label: 'nav.closeDay', icon: ClipboardList, perm: 'closing.manage' },
+  { to: '/more/activity', label: 'nav.activity', icon: ReceiptText },
+  { to: '/more/team', label: 'nav.team', icon: Users, perm: 'team.manage' },
+  { to: '/more/settings', label: 'nav.settings', icon: Settings },
 ];
 
 export function AppShell() {
   const { data: me } = useMe();
   const perms = me?.membership?.permissions ?? [];
   const { lockCounter } = useElevation();
+  const { features } = useShop();
   const qc = useQueryClient();
   const invalidate = useInvalidateShopData();
   const toast = useToast();
@@ -62,6 +65,21 @@ export function AppShell() {
     return () => navigator.serviceWorker.removeEventListener('message', onMsg);
   }, [qc, toast, navigate]);
 
+  // Start loading a page the moment a finger (or mouse) lands on a link to it.
+  useEffect(() => {
+    const warm = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]');
+      const href = a?.getAttribute('href');
+      if (href?.startsWith('/')) prefetchRoute(href.split(/[?#]/)[0]!);
+    };
+    document.addEventListener('pointerdown', warm, { passive: true });
+    document.addEventListener('mouseover', warm, { passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', warm);
+      document.removeEventListener('mouseover', warm);
+    };
+  }, []);
+
   // Keep focus/scroll sane on route changes.
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -77,11 +95,11 @@ export function AppShell() {
           </div>
           <div>
             <p className="text-base font-semibold leading-tight">DukaanOS</p>
-            <p className="text-xs text-ink-muted">{me?.membership?.role === 'owner' ? 'Owner' : `Cashier${me?.membership?.display_name ? ` · ${me.membership.display_name}` : ''}`}</p>
+            <p className="text-xs text-ink-muted">{me?.membership?.role === 'owner' ? t('role.owner') : `${t('role.cashier')}${me?.membership?.display_name ? ` · ${me.membership.display_name}` : ''}`}</p>
           </div>
         </div>
         <nav className="flex flex-1 flex-col gap-1" aria-label="Main">
-          {NAV.filter((n) => !('perm' in n) || !n.perm || perms.includes(n.perm)).map(({ to, label, icon: Icon, end }) => (
+          {NAV.filter((n) => !n.perm || perms.includes(n.perm)).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -93,19 +111,21 @@ export function AppShell() {
               }
             >
               <Icon className="size-[18px]" />
-              {label}
+              {t(label)}
             </NavLink>
           ))}
         </nav>
-        <button
-          type="button"
-          onClick={lockCounter}
-          className="pressable mb-3 flex h-11 items-center gap-3 rounded px-3 text-sm font-semibold text-ink-muted hover:bg-muted hover:text-ink"
-        >
-          <Lock className="size-[18px]" /> Lock counter
-        </button>
+        {features.pin && (
+          <button
+            type="button"
+            onClick={lockCounter}
+            className="pressable mb-3 flex h-11 items-center gap-3 rounded px-3 text-sm font-semibold text-ink-muted hover:bg-muted hover:text-ink"
+          >
+            <Lock className="size-[18px]" /> {t('nav.lock')}
+          </button>
+        )}
         <div className="rounded-md bg-muted px-3 py-2.5">
-          <p className="text-xs text-ink-muted">Signed in as</p>
+          <p className="text-xs text-ink-muted">{t('common.signedInAs')}</p>
           <p className="num truncate text-xs">{me?.membership?.display_name || me?.user.email || me?.user.phone}</p>
         </div>
       </aside>

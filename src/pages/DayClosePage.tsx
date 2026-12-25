@@ -19,7 +19,7 @@ import type { DayFigures } from '../types/database';
 export default function DayClosePage() {
   const qc = useQueryClient();
   const toast = useToast();
-  const { role } = useShop();
+  const { role, features: shopFeatures } = useShop();
   const { withElevation } = useElevation();
   const { pending } = useSyncStatus();
   const [counted, setCounted] = useState('');
@@ -32,7 +32,8 @@ export default function DayClosePage() {
     queryFn: async () => (await api<{ closings: Array<{ business_date: string; expected_cash: string; counted_cash: string; variance: string; variance_note: string | null }> }>('/closings')).closings,
   });
 
-  const shifts = useQuery({ queryKey: ['shifts', 'today'], queryFn: async () => (await api<{ shifts: ShiftRow[] }>('/shifts')).shifts });
+  const shiftsOn = shopFeatures.shifts;
+  const shifts = useQuery({ queryKey: ['shifts', 'today'], enabled: shiftsOn, queryFn: async () => (await api<{ shifts: ShiftRow[] }>('/shifts')).shifts });
   const f = today.data;
   const expected = f ? toMinor(f.expected_cash) : 0;
   const countedMinor = counted ? toMinor(counted) : null;

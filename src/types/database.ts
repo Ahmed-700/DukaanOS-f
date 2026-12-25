@@ -14,6 +14,8 @@ export interface Shop {
   account_name: string | null;
   default_opening_float: Money;
   duplicate_window_minutes: number;
+  /** Owner switches (Settings → Features). New shops start with all three off. */
+  features?: { pin: boolean; shifts: boolean; credit_limits: boolean };
 }
 
 export interface Product {

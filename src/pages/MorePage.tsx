@@ -10,7 +10,7 @@ export default function MorePage() {
   const { lockCounter } = useElevation();
   const { signOut } = useAuth();
   const { count } = usePendingProofs();
-  const { can } = useShop();
+  const { can, features, hasPin } = useShop();
   const [, setParams] = useSearchParams();
   const item = 'pressable flex h-16 w-full items-center gap-4 px-4 text-left hover:bg-muted/60';
   return (
@@ -54,10 +54,12 @@ export default function MorePage() {
         </Link>
       </div>
       <div className="mt-4 divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
-        <button type="button" className={item} onClick={lockCounter}>
-          <Lock className="size-5 text-ink-muted" />
-          <span className="flex-1 font-semibold">Lock counter</span>
-        </button>
+        {features.pin && hasPin && (
+          <button type="button" className={item} onClick={lockCounter}>
+            <Lock className="size-5 text-ink-muted" />
+            <span className="flex-1 font-semibold">Lock counter</span>
+          </button>
+        )}
         <button type="button" className={item} onClick={() => confirm('Sign out and clear this device?') && void signOut()}>
           <LogOut className="size-5 text-rose" />
           <span className="flex-1 font-semibold text-rose">Sign out</span>

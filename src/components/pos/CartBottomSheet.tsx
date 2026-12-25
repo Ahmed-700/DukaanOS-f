@@ -94,7 +94,7 @@ export function CartPanel({ cart, onPay, onPickCustomer, busy }: PanelProps) {
           )}
           <div className="flex items-baseline justify-between">
             <span className="text-lg font-semibold">Total payable</span>
-            <span className="num text-[28px] font-bold leading-[34px] tracking-[-0.5px]">{formatMinor(cart.totalMinor)}</span>
+            <span className="num text-[1.75rem] font-bold leading-[34px] tracking-[-0.5px]">{formatMinor(cart.totalMinor)}</span>
           </div>
         </div>
       )}

@@ -55,7 +55,10 @@ const IDLE_LOCK_MS = 10 * 60_000;
 const BACKGROUND_LOCK_MS = 2 * 60_000;
 
 export function ElevationProvider({ children }: { children: ReactNode }) {
-  const { hasPin } = useShop();
+  const { hasPin: pinExists, features } = useShop();
+  const pinOn = features.pin;
+  // Auto-lock only applies when the owner has PIN protection switched on.
+  const hasPin = pinExists && pinOn;
   const qc = useQueryClient();
   const [request, setRequest] = useState<PinRequest | null>(null);
   const [locked, setLocked] = useState(false);
@@ -100,8 +103,9 @@ export function ElevationProvider({ children }: { children: ReactNode }) {
 
   const elevate = useCallback(
     async (reason: string) => {
+      if (!pinOn) return true; // PIN protection is off (Settings → Features): the server agrees
       if (currentElevation()) return true;
-      if (!hasPin) {
+      if (!pinExists) {
         return ask({
           mode: 'setup',
           title: 'Create a counter PIN',
@@ -115,7 +119,7 @@ export function ElevationProvider({ children }: { children: ReactNode }) {
       }
       return ask({ mode: 'verify', title: 'Enter PIN', subtitle: reason, submit: verifyOwnPin });
     },
-    [ask, hasPin, qc, verifyOwnPin],
+    [ask, pinOn, pinExists, qc, verifyOwnPin],
   );
 
   const withElevation = useCallback(
@@ -126,13 +130,18 @@ export function ElevationProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         if (e instanceof ApiError && e.code === 'PIN_REQUIRED') {
           setElevation(null);
+          if (!pinOn) {
+            // Our copy of the shop settings is stale: PIN was switched on elsewhere.
+            await qc.invalidateQueries({ queryKey: ['me'] });
+            throw e;
+          }
           if (!(await elevate(reason))) return null;
           return fn();
         }
         throw e;
       }
     },
-    [elevate],
+    [elevate, pinOn, qc],
   );
 
   const creditOverride = useCallback(
@@ -156,8 +165,8 @@ export function ElevationProvider({ children }: { children: ReactNode }) {
 
   const lockCounter = useCallback(() => {
     setElevation(null);
-    setLocked(true);
-  }, []);
+    if (hasPin) setLocked(true);
+  }, [hasPin]);
 
   const value = useMemo(
     () => ({ elevate, withElevation, creditOverride, lockCounter, locked }),

@@ -48,6 +48,12 @@ export function useShop() {
     role: m?.role ?? null,
     hasPin: !!m?.has_pin,
     member: m,
+    /** Older cached /me copies have no features: treat as all-on (the old behaviour). */
+    features: {
+      pin: data?.shop?.features?.pin ?? true,
+      shifts: data?.shop?.features?.shifts ?? true,
+      creditLimits: data?.shop?.features?.credit_limits ?? true,
+    },
     /** UX only: the server enforces every permission itself. */
     can: (perm: Permission) => !!m?.permissions?.includes(perm),
   };

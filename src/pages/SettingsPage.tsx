@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, BellOff, ChevronRight, Download, KeyRound, Landmark, LogOut, Lock, Moon, Music, Store, UserRound, Users } from 'lucide-react';
+import { Bell, BellOff, ChevronRight, Contrast, Download, KeyRound, Landmark, LogOut, Lock, Moon, Music, SlidersHorizontal, Store, Type, UserRound, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import { useElevation } from '../components/auth/PinLockModal';
@@ -11,7 +11,8 @@ import { useToast } from '../components/ui/Toast';
 import { playAlertChime, unlockAudio } from '../hooks/useAlertSound';
 import { useAuth } from '../hooks/useAuth';
 import { usePushNotifications } from '../hooks/usePushNotifications';
-import { useMe } from '../hooks/useShopData';
+import { useMe, useShop } from '../hooks/useShopData';
+import { getDisplayPrefs, setDisplayPrefs, type TextSize } from '../lib/displayPrefs';
 import { api, ApiError } from '../lib/apiClient';
 import { reminderMessage } from '../lib/whatsapp';
 import { PasswordChecklist, PasswordInput, passwordIsStrong } from '../components/auth/PasswordField';
@@ -28,19 +29,14 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title="Settings" />
       {perms.includes('settings.manage') && <ShopSection shop={shop} />}
+      {perms.includes('settings.manage') && <FeaturesSection />}
       {perms.includes('settings.manage') && <BankSection shop={shop} />}
       {perms.includes('team.manage') && <TeamLinkCard />}
       {!isOwner && <MyAccountCard name={me?.membership?.display_name ?? null} shift={me?.membership?.shift_start && me.membership.shift_end ? `${me.membership.shift_start}–${me.membership.shift_end}` : null} />}
       <LoginDetailsCard username={me?.user.username ?? null} email={me?.user.email ?? null} isStaff={!!me?.user.is_staff_account} />
-      <PinSection hasPin={!!me?.membership?.has_pin} />
+      {(isOwner || shop.features?.pin !== false) && <PinSection hasPin={!!me?.membership?.has_pin} />}
       <NotificationsSection isOwner={isOwner} />
-      <Card>
-        <SectionTitle icon={<Moon className="size-5" />} title="Appearance" />
-        <div className="flex items-center justify-between">
-          <p className="text-sm">Light / dark mode</p>
-          <ThemeToggle className="border-line" />
-        </div>
-      </Card>
+      <DisplaySection />
       <DataSection isOwner={isOwner} />
       <p className="pb-4 text-center text-xs text-ink-muted">
         DukaanOS · signed in as {me?.user.email ?? (me?.user.username ? `@${me.user.username}` : me?.user.phone)} ·{' '}
@@ -128,6 +124,7 @@ function ShopSection({ shop }: { shop: Shop }) {
 }
 
 function BankSection({ shop }: { shop: Shop }) {
+  const pinOn = useShop().features.pin;
   const qc = useQueryClient();
   const toast = useToast();
   const { withElevation } = useElevation();
@@ -163,7 +160,7 @@ function BankSection({ shop }: { shop: Shop }) {
 
   return (
     <Card>
-      <SectionTitle icon={<Landmark className="size-5" />} title="Bank transfer details" sub="Shown in WhatsApp reminders and on the customer's record page. Editing needs your PIN." />
+      <SectionTitle icon={<Landmark className="size-5" />} title="Bank transfer details" sub={`Shown in WhatsApp reminders and on the customer's record page.${pinOn ? ' Editing needs your PIN.' : ''}`} />
       <div className="space-y-4">
         <Field label="Bank name" error={errors?.bank_name} htmlFor="b-name">
           <Input id="b-name" placeholder="e.g. Meezan Bank" value={form.bank_name} onChange={(e) => setForm({ ...form, bank_name: e.target.value })} invalid={!!errors?.bank_name} />
@@ -183,11 +180,11 @@ function BankSection({ shop }: { shop: Shop }) {
         </Field>
         <div>
           <p className="mb-1.5 text-sm font-semibold">Live WhatsApp preview</p>
-          <div className="rounded-md bg-[#e7ffdb] p-3 text-[13px] leading-5 text-slate-900 dark:bg-[#005c4b] dark:text-slate-50">
+          <div className="rounded-md bg-[#e7ffdb] p-3 text-[0.8125rem] leading-5 text-slate-900 dark:bg-[#005c4b] dark:text-slate-50">
             <pre className="whitespace-pre-wrap break-words font-sans">{preview}</pre>
           </div>
         </div>
-        <Button block icon={<Lock className="size-4" />} disabled={!dirty} loading={saving} onClick={() => void save()}>
+        <Button block icon={pinOn ? <Lock className="size-4" /> : undefined} disabled={!dirty} loading={saving} onClick={() => void save()}>
           Save bank details
         </Button>
       </div>
@@ -197,12 +194,17 @@ function BankSection({ shop }: { shop: Shop }) {
 
 function PinSection({ hasPin }: { hasPin: boolean }) {
   const [open, setOpen] = useState(false);
+  const pinOn = useShop().features.pin;
   return (
     <Card>
       <SectionTitle
         icon={<KeyRound className="size-5" />}
         title="Counter PIN"
-        sub="Protects cost prices, refunds, bank edits, exports and day-close lock. Auto-locks when idle or in the background."
+        sub={
+          pinOn
+            ? 'Protects cost prices, refunds, bank edits, exports and day-close lock. Auto-locks when idle or in the background.'
+            : 'PIN protection is off. Switch on “Counter PIN” under Features to use it.'
+        }
       />
       <Button block variant="secondary" onClick={() => setOpen(true)}>
         {hasPin ? 'Change PIN' : 'Create PIN'}
@@ -212,7 +214,7 @@ function PinSection({ hasPin }: { hasPin: boolean }) {
   );
 }
 
-function ChangePinSheet({ open, onClose, hasPin }: { open: boolean; onClose: () => void; hasPin: boolean }) {
+function ChangePinSheet({ open, onClose, hasPin, onSaved }: { open: boolean; onClose: () => void; hasPin: boolean; onSaved?: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [current, setCurrent] = useState('');
@@ -241,6 +243,7 @@ function ChangePinSheet({ open, onClose, hasPin }: { open: boolean; onClose: () 
       await qc.invalidateQueries({ queryKey: ['me'] });
       toast.success(hasPin ? 'PIN changed' : 'PIN created');
       onClose();
+      onSaved?.();
     } catch (e) {
       setError((e as ApiError).message);
     } finally {
@@ -273,6 +276,147 @@ function ChangePinSheet({ open, onClose, hasPin }: { open: boolean; onClose: () 
         {error && <p className="text-sm font-semibold text-rose">{error}</p>}
       </div>
     </BottomSheet>
+  );
+}
+
+/** A labelled on/off switch row. */
+function SwitchRow({ id, title, sub, checked, busy, onChange }: { id: string; title: string; sub: string; checked: boolean; busy?: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+      <div className="min-w-0 flex-1">
+        <label htmlFor={id} className="block text-sm font-semibold">
+          {title}
+        </label>
+        <p className="mt-0.5 text-xs text-ink-muted">{sub}</p>
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        disabled={busy}
+        onClick={() => onChange(!checked)}
+        className={`pressable relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-line'}`}
+      >
+        <span className={`absolute top-0.5 left-0.5 size-6 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5' : ''}`} />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Owner switches. New shops start simple (all off); each one adds a layer only when the shop
+ * needs it. The server enforces the same switches, so turning one off really turns it off.
+ */
+function FeaturesSection() {
+  const { features, hasPin } = useShop();
+  const { withElevation } = useElevation();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [pinSheet, setPinSheet] = useState(false);
+
+  const patch = async (key: 'feature_pin' | 'feature_shifts' | 'feature_credit_limits', value: boolean, done: string) => {
+    setBusy(key);
+    try {
+      const send = () => api('/shop', { method: 'PATCH', body: { [key]: value } });
+      // Switching PIN protection off is itself protected by the PIN.
+      const ok = key === 'feature_pin' && !value ? await withElevation('Turn off PIN protection', send) : await send();
+      if (ok === null) return;
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      void qc.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success(done);
+    } catch (e) {
+      toast.error((e as ApiError).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const togglePin = (on: boolean) => {
+    if (on && !hasPin) return setPinSheet(true); // create the PIN first, then switch on
+    void patch('feature_pin', on, on ? 'PIN protection is on' : 'PIN protection is off');
+  };
+
+  return (
+    <Card>
+      <SectionTitle icon={<SlidersHorizontal className="size-5" />} title="Features" sub="Keep it simple, or switch on extra controls as your shop grows." />
+      <div className="divide-y divide-line">
+        <SwitchRow
+          id="f-pin"
+          title="Counter PIN"
+          sub="Asks for your PIN before refunds, cost prices, bank edits, exports and day close. Locks the counter when idle."
+          checked={features.pin}
+          busy={busy === 'feature_pin'}
+          onChange={togglePin}
+        />
+        <SwitchRow
+          id="f-shifts"
+          title="Cashier shifts"
+          sub="Cashiers start and end a shift with a cash count, so you see each handover."
+          checked={features.shifts}
+          busy={busy === 'feature_shifts'}
+          onChange={(v) => void patch('feature_shifts', v, v ? 'Shifts are on' : 'Shifts are off')}
+        />
+        <SwitchRow
+          id="f-limits"
+          title="Credit limits"
+          sub="Set a maximum udhaar per customer. Going over needs your approval."
+          checked={features.creditLimits}
+          busy={busy === 'feature_credit_limits'}
+          onChange={(v) => void patch('feature_credit_limits', v, v ? 'Credit limits are on' : 'Credit limits are off')}
+        />
+      </div>
+      <ChangePinSheet
+        open={pinSheet}
+        onClose={() => setPinSheet(false)}
+        hasPin={false}
+        onSaved={() => void patch('feature_pin', true, 'PIN created and protection is on')}
+      />
+    </Card>
+  );
+}
+
+/** Per-device: text size, contrast and light/dark. */
+function DisplaySection() {
+  const [prefs, setPrefs] = useState(getDisplayPrefs);
+  const update = (p: typeof prefs) => {
+    setPrefs(p);
+    setDisplayPrefs(p);
+  };
+  return (
+    <Card>
+      <SectionTitle icon={<Moon className="size-5" />} title="Display" sub="Saved on this phone only." />
+      <div className="space-y-4">
+        <div>
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <Type className="size-4 text-ink-muted" /> Text size
+          </p>
+          <SegmentedControl<TextSize>
+            value={prefs.size}
+            onChange={(size) => update({ ...prefs, size })}
+            options={[
+              { value: 'normal', label: <span className="text-sm">Normal</span> },
+              { value: 'large', label: <span className="text-base">Large</span> },
+              { value: 'xl', label: <span className="text-lg">Extra large</span> },
+            ]}
+          />
+        </div>
+        <SwitchRow
+          id="d-contrast"
+          title="High contrast"
+          sub="Darker text and stronger borders, easier to read in bright light."
+          checked={prefs.contrast}
+          onChange={(contrast) => update({ ...prefs, contrast })}
+        />
+        <div className="flex items-center justify-between">
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <Contrast className="size-4 text-ink-muted" /> Light / dark mode
+          </p>
+          <ThemeToggle className="border-line" />
+        </div>
+      </div>
+    </Card>
   );
 }
 

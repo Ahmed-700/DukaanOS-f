@@ -3,7 +3,7 @@ import { Banknote, Landmark } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { enqueue } from '../../db/syncEngine';
 import { useLedgerGuards } from '../../hooks/useLedgerGuards';
-import { adjustCustomerBalance } from '../../hooks/useShopData';
+import { adjustCustomerBalance, useShop } from '../../hooks/useShopData';
 import { formatMinor, fromMinor, toMinor } from '../../lib/currency';
 import { uuid } from '../../lib/validators';
 import type { CustomerDetailResponse } from '../../types/api';
@@ -46,7 +46,8 @@ export function KhataEntryModal({
   const minor = toMinor(amount || '0');
   const balance = toMinor(customer.current_balance);
   const after = kind === 'credit' ? balance + minor : balance - minor;
-  const limit = toMinor(customer.credit_limit);
+  const { features } = useShop();
+  const limit = features.creditLimits ? toMinor(customer.credit_limit) : 0;
   const overLimit = kind === 'credit' && limit > 0 && after > limit;
 
   const save = async () => {

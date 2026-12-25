@@ -135,7 +135,7 @@ export default function OnboardingPage() {
                 <Input id="o-pin" type="password" inputMode="numeric" mono autoComplete="off" className="tracking-[0.4em]" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} invalid={!!errors?.pin} />
               </Field>
               {bank.bank_name && bank.account_number && (
-                <div className="rounded-md bg-[#e7ffdb] p-3 text-[13px] leading-5 text-slate-900 dark:bg-[#005c4b] dark:text-slate-50">
+                <div className="rounded-md bg-[#e7ffdb] p-3 text-[0.8125rem] leading-5 text-slate-900 dark:bg-[#005c4b] dark:text-slate-50">
                   <pre className="whitespace-pre-wrap break-words font-sans">{reminderMessage({ shop: { name: s1.name || 'Your shop', ...bank }, customerName: 'Ramesh', balance: '2450' })}</pre>
                 </div>
               )}

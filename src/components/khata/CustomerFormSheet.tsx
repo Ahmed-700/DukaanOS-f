@@ -36,7 +36,7 @@ export function CustomerFormSheet({
 }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const { role } = useShop();
+  const { role, features } = useShop();
   const [form, setForm] = useState({ name: '', phone: '', cnic: '', credit_limit: '', notes: '' });
   const [errors, setErrors] = useState<Record<string, string> | null>(null);
   const [saving, setSaving] = useState(false);
@@ -69,7 +69,7 @@ export function CustomerFormSheet({
           cnic: parsed.cnic || null,
           notes: parsed.notes || null,
         };
-        if (role === 'owner') patch.credit_limit = parsed.credit_limit || '0';
+        if (role === 'owner' && features.creditLimits) patch.credit_limit = parsed.credit_limit || '0';
         await api(`/customers/${customer.id}`, { method: 'PATCH', body: patch });
         await qc.invalidateQueries({ queryKey: ['customer', customer.id] });
         await qc.invalidateQueries({ queryKey: ['customers'] });
@@ -143,6 +143,7 @@ export function CustomerFormSheet({
         <Field label="CNIC" hint="Optional" error={errors?.cnic} htmlFor="c-cnic">
           <Input id="c-cnic" mono inputMode="numeric" placeholder="XXXXX-XXXXXXX-X" value={form.cnic} onChange={(e) => set('cnic')(formatCnicInput(e.target.value))} invalid={!!errors?.cnic} />
         </Field>
+        {features.creditLimits && (
         <Field
           label="Credit limit"
           hint={role === 'owner' ? 'Leave empty for no limit' : 'Owner only'}
@@ -160,6 +161,7 @@ export function CustomerFormSheet({
             invalid={!!errors?.credit_limit}
           />
         </Field>
+        )}
         {customer && (
           <Field label="Notes" hint="Optional" htmlFor="c-notes">
             <Textarea id="c-notes" value={form.notes} maxLength={500} onChange={(e) => set('notes')(e.target.value)} />

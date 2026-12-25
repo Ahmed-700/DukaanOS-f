@@ -51,7 +51,7 @@ export function ReceiptSuccessSheet({ receipt, onNewSale }: { receipt: ReceiptDa
     >
       <div className="flex flex-col items-center pb-2 pt-1 text-center">
         <CheckCircle2 className="mb-2 size-12 text-cash-accent" />
-        <p className="num text-[28px] font-bold leading-[34px]">{formatMinor(toMinor(receipt.total))}</p>
+        <p className="num text-[1.75rem] font-bold leading-[34px]">{formatMinor(toMinor(receipt.total))}</p>
         <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
           {invoiceNo ? (
             <>Bill #{invoiceNo} saved</>

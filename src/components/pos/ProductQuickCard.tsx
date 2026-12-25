@@ -4,9 +4,9 @@ import type { Product } from '../../types/database';
 export function StockBadge({ p }: { p: Product }) {
   const qty = toMinor(p.stock_qty);
   const low = qty <= toMinor(p.low_stock_threshold);
-  if (qty <= 0) return <span className="rounded-full bg-rose-tint px-2 py-0.5 text-[11px] font-semibold text-on-rose-tint">Out</span>;
+  if (qty <= 0) return <span className="rounded-full bg-rose-tint px-2 py-0.5 text-[0.6875rem] font-semibold text-on-rose-tint">Out</span>;
   return (
-    <span className={`num rounded-full px-2 py-0.5 text-[11px] font-semibold ${low ? 'bg-rose-tint text-on-rose-tint' : 'bg-cash-tint text-on-cash-tint'}`}>
+    <span className={`num rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${low ? 'bg-rose-tint text-on-rose-tint' : 'bg-cash-tint text-on-cash-tint'}`}>
       {formatQty(p.stock_qty)} {low ? 'left' : 'in stock'}
     </span>
   );

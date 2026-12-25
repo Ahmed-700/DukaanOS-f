@@ -16,7 +16,7 @@ export default function DashboardPage() {
   const { data, isLoading, isError, error } = useDashboard();
   const { pending, conflicts } = useSyncStatus();
   const online = useOnlineStatus();
-  const { shop } = useShop();
+  const { shop, features } = useShop();
   const navigate = useNavigate();
   const [, setParams] = useSearchParams();
 
@@ -45,7 +45,7 @@ export default function DashboardPage() {
   const cashOut = toMinor(t.cash_expenses) + toMinor(t.cash_refunds);
 
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_360px] md:gap-6">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_360px] md:gap-6">
       <div className="space-y-4">
         {/* Expected cash hero */}
         <Card className="animate-rise-in md:p-6">
@@ -133,10 +133,10 @@ export default function DashboardPage() {
               onAction={() => navigate(`/stock?restock=${p.id}`)}
             />
           ))}
-          {khata.over_limit > 0 && (
+          {features.creditLimits && khata.over_limit > 0 && (
             <AlertRow tone="rose" icon={<TriangleAlert className="size-5" />} text={`${khata.over_limit} customer(s) over credit limit`} action="View" onAction={() => navigate('/khata?filter=over_limit')} />
           )}
-          {!data.low_stock.length && !pending && !conflicts.length && !data.pending_proofs && shop?.bank_name && khata.over_limit === 0 && (
+          {!data.low_stock.length && !pending && !conflicts.length && !data.pending_proofs && shop?.bank_name && (!features.creditLimits || khata.over_limit === 0) && (
             <p className="rounded-md border border-dashed border-line p-4 text-center text-sm text-ink-muted">All good. Nothing needs attention</p>
           )}
         </section>
@@ -251,20 +251,20 @@ export function ActivityRow({ a, trailing }: { a: ActivityItem; trailing?: React
 function CashierDashboard({ data }: { data: DashboardResponse }) {
   const { pending, conflicts } = useSyncStatus();
   const online = useOnlineStatus();
-  const { member } = useShop();
+  const { member, features } = useShop();
   const navigate = useNavigate();
   const [, setParams] = useSearchParams();
   const shiftLabel = member?.shift_start && member.shift_end ? `${member.shift_start}–${member.shift_end}` : null;
 
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_360px] md:gap-6">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_360px] md:gap-6">
       <div className="space-y-4">
         <p className="text-sm text-ink-muted">
           Assalam o Alaikum{member?.display_name ? `, ${member.display_name}` : ''}
         </p>
-        <ShiftCard status={data.shift} shiftLabel={shiftLabel} />
+        {features.shifts && data.shift && <ShiftCard status={data.shift} shiftLabel={shiftLabel} />}
 
-        {!member?.has_pin && (
+        {features.pin && !member?.has_pin && (
           <AlertRow tone="amber" icon={<KeyRound className="size-5" />} text="Set your counter PIN. It’s needed for refunds and locking the counter" action="Set PIN" onAction={() => navigate('/more/settings')} />
         )}
 

@@ -67,7 +67,7 @@ export interface DashboardResponse {
   khata?: { receivables: Money; due_customers: number; over_limit: number };
   pending_proofs: number;
   recent_activity: ActivityItem[];
-  shift: ShiftStatus;
+  shift: ShiftStatus | null; // null when the owner has shifts switched off
   shifts_today: ShiftRow[];
 }
 

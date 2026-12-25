@@ -1,4 +1,14 @@
 @import 'tailwindcss';
+/* Self-hosted fonts (Latin only): no Google Fonts request, cached by the service worker. */
+@import '@fontsource/alata/latin-400.css';
+@import '@fontsource/instrument-sans/latin-400.css';
+@import '@fontsource/instrument-sans/latin-500.css';
+@import '@fontsource/instrument-sans/latin-600.css';
+@import '@fontsource/instrument-sans/latin-700.css';
+@import '@fontsource/red-hat-mono/latin-400.css';
+@import '@fontsource/red-hat-mono/latin-500.css';
+@import '@fontsource/red-hat-mono/latin-600.css';
+@import '@fontsource/red-hat-mono/latin-700.css';
 
 /* Class-based dark mode (toggled on <html>). */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -45,6 +55,28 @@
   color-scheme: dark;
 }
 
+/* High contrast (Settings → Display): stronger secondary text and borders. */
+.hc {
+  --ink: #000000;
+  --ink-muted: #1e293b;
+  --line: #94a3b8;
+  --outline: #334155;
+  --on-cash-tint: #022c22;
+  --on-rose-tint: #4c0519;
+  --on-amber-tint: #451a03;
+  --on-primary-tint: #1e1b4b;
+}
+.hc.dark {
+  --ink: #ffffff;
+  --ink-muted: #e2e8f0;
+  --line: #64748b;
+  --outline: #cbd5e1;
+  --on-cash-tint: #ecfdf5;
+  --on-rose-tint: #fff1f2;
+  --on-amber-tint: #fffbeb;
+  --on-primary-tint: #eef2ff;
+}
+
 @theme inline {
   --color-primary: #4f46e5;
   --color-primary-hover: #4338ca;
@@ -89,11 +121,13 @@
   html {
     -webkit-tap-highlight-color: transparent;
     text-size-adjust: 100%;
+    /* Text size (Settings → Display) scales every rem: text, spacing and tap targets together. */
+    font-size: calc(100% * var(--text-scale, 1));
   }
   body {
     @apply bg-surface text-ink font-sans antialiased;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
     font-weight: 500;
     overscroll-behavior-y: none;
   }
@@ -108,11 +142,11 @@
     font: inherit;
     color: inherit;
   }
-  /* 16px inputs stop iOS zooming on focus. */
+  /* 16px+ inputs stop iOS zooming on focus. */
   input,
   textarea,
   select {
-    font-size: 16px;
+    font-size: max(16px, 1rem);
   }
 }
 

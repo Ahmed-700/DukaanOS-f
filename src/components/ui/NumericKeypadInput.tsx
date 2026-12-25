@@ -59,7 +59,7 @@ export const NumericKeypadInput = forwardRef<HTMLInputElement, Props>(function N
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(sanitizeAmount(e.target.value))}
-          className={`num min-w-0 flex-1 bg-transparent text-[28px] font-bold leading-[34px] tracking-[-0.5px] outline-none placeholder:text-ink-muted/40 ${color}`}
+          className={`num min-w-0 flex-1 bg-transparent text-[1.75rem] font-bold leading-[34px] tracking-[-0.5px] outline-none placeholder:text-ink-muted/40 ${color}`}
         />
         {value && (
           <button

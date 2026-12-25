@@ -181,7 +181,7 @@ export function PageHeader({ title, subtitle, action }: { title: ReactNode; subt
   return (
     <div className="mb-4 flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="font-display text-[28px] leading-[34px] tracking-[-0.25px] md:text-4xl md:leading-[42px] md:tracking-[-0.5px]">
+        <h1 className="font-display text-[1.75rem] leading-[34px] tracking-[-0.25px] md:text-4xl md:leading-[42px] md:tracking-[-0.5px]">
           {title}
         </h1>
         {subtitle && <p className="mt-0.5 text-sm text-ink-muted">{subtitle}</p>}

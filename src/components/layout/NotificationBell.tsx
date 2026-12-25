@@ -31,7 +31,7 @@ export function NotificationBell() {
       >
         <Bell className="size-5" />
         {count > 0 && (
-          <span className="num absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose px-1 text-[11px] font-bold text-white">
+          <span className="num absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-rose px-1 text-[0.6875rem] font-bold text-white">
             {count > 9 ? '9+' : count}
           </span>
         )}

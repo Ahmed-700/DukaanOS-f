@@ -6,7 +6,7 @@ import { CustomerRow } from '../components/khata/CustomerRow';
 import { FilterPills } from '../components/ui/FilterPills';
 import { Button, Card, EmptyState, Input, PageHeader } from '../components/ui/primitives';
 import { SkeletonList } from '../components/ui/SkeletonList';
-import { useCustomers, type CustomerFilter } from '../hooks/useShopData';
+import { useCustomers, useShop, type CustomerFilter } from '../hooks/useShopData';
 import { formatMinor, toMinor } from '../lib/currency';
 
 const FILTERS: CustomerFilter[] = ['all', 'due', 'overdue', 'advance', 'over_limit'];
@@ -14,6 +14,7 @@ const FILTERS: CustomerFilter[] = ['all', 'due', 'overdue', 'advance', 'over_lim
 export default function KhataListPage() {
   const [params, setParams] = useSearchParams();
   const filter = (FILTERS.includes(params.get('filter') as CustomerFilter) ? params.get('filter') : 'all') as CustomerFilter;
+  const { features } = useShop();
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q);
   const [adding, setAdding] = useState(false);
@@ -58,7 +59,7 @@ export default function KhataListPage() {
             { value: 'all', label: 'All' },
             { value: 'due', label: 'Due', count: counts.due },
             { value: 'overdue', label: 'Overdue', count: counts.overdue },
-            { value: 'over_limit', label: 'Over limit', count: counts.over_limit },
+            ...(features.creditLimits ? [{ value: 'over_limit' as const, label: 'Over limit', count: counts.over_limit }] : []),
             { value: 'advance', label: 'Advance' },
           ]}
         />
