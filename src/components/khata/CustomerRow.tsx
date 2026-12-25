@@ -1,0 +1,64 @@
+import { ChevronRight, CloudUpload } from 'lucide-react';
+import { Link } from 'react-router';
+import { formatMinor, toMinor } from '../../lib/currency';
+import type { AgingBucket, Customer } from '../../types/database';
+import { Pill } from '../ui/primitives';
+
+export function AgingChip({ aging, days }: { aging: AgingBucket | null; days?: number | null }) {
+  if (!aging || aging === 'current') return null;
+  const tone = aging === '30d+' ? 'rose' : aging === '15d' ? 'amber' : 'muted';
+  return (
+    <Pill tone={tone} className="num">
+      <span title={days != null ? `Oldest unpaid credit: ${days} days` : undefined}>{aging}</span>
+    </Pill>
+  );
+}
+
+export function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('');
+}
+
+export function CreditMeter({ balance, limit }: { balance: string; limit: string }) {
+  const l = toMinor(limit);
+  if (l <= 0) return null;
+  const pct = Math.min(100, Math.max(0, (toMinor(balance) / l) * 100));
+  const tone = pct >= 100 ? 'bg-rose' : pct >= 80 ? 'bg-amber-accent' : 'bg-cash-accent';
+  return (
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="meter" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Credit limit used">
+      <div className={`h-full origin-left rounded-full ${tone}`} style={{ transform: `scaleX(${pct / 100})`, transition: 'transform 220ms var(--ease-out-soft)' }} />
+    </div>
+  );
+}
+
+export function CustomerRow({ c }: { c: Customer }) {
+  const bal = toMinor(c.current_balance);
+  const overLimit = toMinor(c.credit_limit) > 0 && bal > toMinor(c.credit_limit);
+  return (
+    <Link to={`/khata/${c.id}`} className="pressable flex items-center gap-3 px-4 py-3 hover:bg-muted/60">
+      <div className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-tint text-sm font-bold text-on-primary-tint">{initials(c.name)}</div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <p className="truncate font-semibold">{c.name}</p>
+          {c.pending && <CloudUpload className="size-3.5 shrink-0 text-amber-accent" aria-label="Not synced yet" />}
+        </div>
+        <div className="mt-0.5 flex items-center gap-1.5">
+          {c.phone && <span className="num text-xs text-ink-muted">{c.phone}</span>}
+          <AgingChip aging={c.aging} days={c.aging_days} />
+          {overLimit && <Pill tone="rose">Over limit</Pill>}
+        </div>
+      </div>
+      <div className="text-right">
+        <p className={`num text-base font-semibold ${bal > 0 ? 'text-rose dark:text-rose-accent' : bal < 0 ? 'text-cash dark:text-cash-accent' : 'text-ink-muted'}`}>
+          {formatMinor(Math.abs(bal))}
+        </p>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{bal > 0 ? 'Due' : bal < 0 ? 'Advance' : 'Settled'}</p>
+      </div>
+      <ChevronRight className="size-4 shrink-0 text-ink-muted" />
+    </Link>
+  );
+}

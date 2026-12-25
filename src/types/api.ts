@@ -1,0 +1,201 @@
+import type { Permission } from '../lib/permissions';
+import type { ActivityItem, Customer, DayFigures, Expense, InvoiceItem, KhataEntry, Money, Role, Shop } from './database';
+
+export interface ApiErrorBody {
+  error: { code: string; message: string; details?: any };
+}
+
+export interface MeResponse {
+  user: { id: string; email: string | null; phone: string | null };
+  membership: {
+    member_id: string;
+    role: Role;
+    status: 'active' | 'disabled';
+    display_name: string | null;
+    has_pin: boolean;
+    shift_start: string | null;
+    shift_end: string | null;
+    permissions: Permission[];
+  } | null;
+  shop: Shop | null;
+}
+
+export interface ShiftRow {
+  id: string;
+  user_id: string;
+  member_name: string | null;
+  started_at: string;
+  start_expected_cash: Money;
+  start_counted_cash: Money | null;
+  ended_at: string | null;
+  end_expected_cash: Money | null;
+  end_counted_cash: Money | null;
+  shift_cash_in: Money | null;
+  end_note: string | null;
+}
+
+export interface ShiftBreakdown {
+  cash_sales: Money;
+  cash_collected: Money;
+  cash_expenses: Money;
+  cash_refunds: Money;
+  net_cash: Money;
+}
+
+export interface ShiftStatus {
+  expected_cash_now: Money;
+  business_date: string;
+  day_closed: boolean;
+  current: (ShiftRow & { so_far: ShiftBreakdown }) | null;
+  last_handover: ShiftRow | null;
+}
+
+export interface DashboardResponse {
+  role: Role;
+  /** owner only */
+  today?: DayFigures;
+  low_stock: Array<{ id: string; name: string; stock_qty: Money; low_stock_threshold: Money; unit: string }>;
+  /** owner only */
+  khata?: { receivables: Money; due_customers: number; over_limit: number };
+  pending_proofs: number;
+  recent_activity: ActivityItem[];
+  shift: ShiftStatus;
+  shifts_today: ShiftRow[];
+}
+
+export interface TeamMember {
+  id: string;
+  user_id: string;
+  role: Role;
+  status: 'active' | 'disabled';
+  display_name: string | null;
+  email: string | null;
+  shift_start: string | null;
+  shift_end: string | null;
+  last_seen_at: string | null;
+  created_at: string;
+  has_pin: boolean;
+}
+
+export interface TeamInvite {
+  id: string;
+  role: Role;
+  display_name: string;
+  email: string | null;
+  shift_start: string | null;
+  shift_end: string | null;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface InvitePreview {
+  shop_name: string;
+  display_name: string;
+  role: Role;
+  email_hint: string | null;
+  email_required: boolean;
+  shift_start: string | null;
+  shift_end: string | null;
+  expires_at: string;
+  status: 'valid' | 'expired' | 'used' | 'revoked';
+}
+
+export interface CustomerDetailResponse {
+  customer: Customer & { cnic: string | null; notes: string | null; created_at: string };
+  entries: KhataEntry[];
+  invoices: Array<{
+    id: string;
+    invoice_no: number;
+    total: Money;
+    paid_cash: Money;
+    paid_bank: Money;
+    paid_credit: Money;
+    refunded_total: Money;
+    status: string;
+    created_at: string;
+  }>;
+  proofs: Array<{
+    id: string;
+    claimed_amount: Money | null;
+    approved_amount: Money | null;
+    status: string;
+    source: string;
+    note: string | null;
+    review_note: string | null;
+    created_at: string;
+  }>;
+}
+
+export interface StatementResponse {
+  customer: { id: string; name: string; phone: string | null };
+  from: string | null;
+  to: string | null;
+  opening_balance: Money;
+  closing_balance: Money;
+  entries: Array<KhataEntry>;
+  pending_proofs: { n: number; total: Money | null };
+}
+
+export interface InvoiceDetailResponse {
+  invoice: {
+    id: string;
+    invoice_no: number;
+    customer_id: string | null;
+    customer_name: string | null;
+    customer_phone: string | null;
+    subtotal: Money;
+    discount: Money;
+    total: Money;
+    paid_cash: Money;
+    paid_bank: Money;
+    paid_credit: Money;
+    refunded_total: Money;
+    status: string;
+    created_at: string;
+  };
+  items: InvoiceItem[];
+  refunds: Array<{
+    id: string;
+    refund_amount: Money;
+    refund_cash: Money;
+    refund_credit: Money;
+    restock_items: boolean;
+    reason: string;
+    created_at: string;
+  }>;
+}
+
+export interface ExpensesResponse {
+  expenses: Expense[];
+}
+
+export interface PublicRecordResponse {
+  shop_name: string;
+  currency_code: string;
+  bank_name: string | null;
+  account_number: string | null;
+  account_name: string | null;
+  customer_name: string;
+  current_balance: Money;
+  entries: Array<Pick<KhataEntry, 'entry_type' | 'method' | 'amount' | 'balance_after' | 'created_at' | 'invoice_no'>>;
+  proofs: Array<{ claimed_amount: Money | null; status: string; created_at: string }>;
+  expires_at: string;
+  purpose: 'reminder' | 'statement';
+  summary: { billed: Money; paid: Money; credit_notes: Money; pending: Money; pending_count: number };
+  period: null | { from: string | null; to: string | null; opening_balance: Money; closing_balance: Money };
+}
+
+export interface ShareLinkResponse {
+  url: string;
+  expires_at: string;
+  valid_days: number;
+}
+
+export interface DuplicateInfo {
+  id: string;
+  created_at: string;
+  invoice_no?: number;
+  total?: Money;
+  identical_items?: boolean;
+  window_minutes: number;
+}

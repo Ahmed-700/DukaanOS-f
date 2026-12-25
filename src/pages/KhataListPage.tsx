@@ -1,0 +1,90 @@
+import { BookOpen, Search, UserPlus } from 'lucide-react';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { CustomerFormSheet } from '../components/khata/CustomerFormSheet';
+import { CustomerRow } from '../components/khata/CustomerRow';
+import { FilterPills } from '../components/ui/FilterPills';
+import { Button, Card, EmptyState, Input, PageHeader } from '../components/ui/primitives';
+import { SkeletonList } from '../components/ui/SkeletonList';
+import { useCustomers, type CustomerFilter } from '../hooks/useShopData';
+import { formatMinor, toMinor } from '../lib/currency';
+
+const FILTERS: CustomerFilter[] = ['all', 'due', 'overdue', 'advance', 'over_limit'];
+
+export default function KhataListPage() {
+  const [params, setParams] = useSearchParams();
+  const filter = (FILTERS.includes(params.get('filter') as CustomerFilter) ? params.get('filter') : 'all') as CustomerFilter;
+  const [q, setQ] = useState('');
+  const dq = useDeferredValue(q);
+  const [adding, setAdding] = useState(false);
+  const { data, isLoading, isError, error, isFetching } = useCustomers(filter, dq);
+  const all = useCustomers('all', '');
+
+  const counts = useMemo(() => {
+    const rows = all.data ?? [];
+    return {
+      due: rows.filter((c) => toMinor(c.current_balance) > 0).length,
+      overdue: rows.filter((c) => toMinor(c.current_balance) > 0 && (c.aging_days ?? 0) >= 7).length,
+      over_limit: rows.filter((c) => toMinor(c.credit_limit) > 0 && toMinor(c.current_balance) > toMinor(c.credit_limit)).length,
+      receivable: rows.reduce((a, c) => a + Math.max(0, toMinor(c.current_balance)), 0),
+    };
+  }, [all.data]);
+
+  return (
+    <div>
+      <PageHeader
+        title="Khata"
+        subtitle={
+          <>
+            To collect <span className="num font-semibold text-rose dark:text-rose-accent">{formatMinor(counts.receivable)}</span> from {counts.due} customer{counts.due === 1 ? '' : 's'}
+          </>
+        }
+        action={
+          <Button icon={<UserPlus className="size-5" />} onClick={() => setAdding(true)}>
+            <span className="hidden sm:inline">New customer</span>
+          </Button>
+        }
+      />
+      <div className="mb-3 space-y-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+          <Input type="search" placeholder="Search name or phone" className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search customers" />
+        </div>
+        <FilterPills
+          label="Khata filters"
+          value={filter}
+          onChange={(f) => setParams(f === 'all' ? {} : { filter: f }, { replace: true })}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'due', label: 'Due', count: counts.due },
+            { value: 'overdue', label: 'Overdue', count: counts.overdue },
+            { value: 'over_limit', label: 'Over limit', count: counts.over_limit },
+            { value: 'advance', label: 'Advance' },
+          ]}
+        />
+      </div>
+
+      {isLoading ? (
+        <SkeletonList rows={6} />
+      ) : isError ? (
+        <Card className="text-sm text-rose">{(error as Error).message}</Card>
+      ) : !data?.length ? (
+        <Card>
+          <EmptyState
+            icon={<BookOpen className="size-6" />}
+            title={q ? 'No matches' : filter === 'all' ? 'No customers yet' : 'Nobody here'}
+            body={filter === 'overdue' ? 'Customers whose oldest unpaid credit is 7+ days old show up here.' : 'Add a customer to start their khata.'}
+            action={filter === 'all' && !q ? <Button onClick={() => setAdding(true)}>Add customer</Button> : undefined}
+          />
+        </Card>
+      ) : (
+        <div className={`divide-y divide-line overflow-hidden rounded-md border border-line bg-card transition-opacity duration-150 ${isFetching ? 'opacity-80' : ''}`}>
+          {data.map((c) => (
+            <CustomerRow key={c.id} c={c} />
+          ))}
+        </div>
+      )}
+      <CustomerFormSheet open={adding} onClose={() => setAdding(false)} />
+    </div>
+  );
+}

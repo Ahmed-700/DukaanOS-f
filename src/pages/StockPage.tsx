@@ -1,0 +1,378 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { Eye, EyeOff, Package, PackagePlus, Search, SlidersHorizontal } from 'lucide-react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { z } from 'zod';
+import { useElevation } from '../components/auth/PinLockModal';
+import { StockBadge } from '../components/pos/ProductQuickCard';
+import { BottomSheet } from '../components/ui/BottomSheet';
+import { FilterPills } from '../components/ui/FilterPills';
+import { sanitizeAmount } from '../components/ui/NumericKeypadInput';
+import { Button, Card, EmptyState, Field, Input, PageHeader, SegmentedControl } from '../components/ui/primitives';
+import { SkeletonList } from '../components/ui/SkeletonList';
+import { useToast } from '../components/ui/Toast';
+import { useProducts, useShop } from '../hooks/useShopData';
+import { api, ApiError, currentElevation } from '../lib/apiClient';
+import { formatMinor, formatMoney, formatQty, toMinor } from '../lib/currency';
+import { fieldErrors } from '../lib/validators';
+import type { Product } from '../types/database';
+
+type Filter = 'all' | 'low' | 'out';
+
+export default function StockPage() {
+  const [params, setParams] = useSearchParams();
+  const { withElevation } = useElevation();
+  const { can } = useShop();
+  const manage = can('stock.manage');
+  const [showCost, setShowCost] = useState(false);
+  const base = useProducts(false);
+  const withCost = useProducts(true);
+  const [q, setQ] = useState('');
+  const dq = useDeferredValue(q);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [editing, setEditing] = useState<Product | 'new' | null>(params.get('new') ? 'new' : null);
+  const [adjusting, setAdjusting] = useState<Product | null>(null);
+
+  // Cost visibility dies with the 5-minute elevation token (or on idle/background).
+  useEffect(() => {
+    if (!showCost) return;
+    const t = setInterval(() => !currentElevation() && setShowCost(false), 10_000);
+    return () => clearInterval(t);
+  }, [showCost]);
+
+  const products = (showCost ? withCost.data : base.data) ?? base.data;
+
+  useEffect(() => {
+    const id = params.get('restock');
+    if (id && base.data) {
+      const p = base.data.find((x) => x.id === id);
+      if (p) setAdjusting(p);
+      params.delete('restock');
+      setParams(params, { replace: true });
+    }
+  }, [params, setParams, base.data]);
+
+  const list = useMemo(() => {
+    const needle = dq.trim().toLowerCase();
+    return (products ?? []).filter((p) => {
+      const qty = toMinor(p.stock_qty);
+      if (filter === 'out' && qty > 0) return false;
+      if (filter === 'low' && (qty <= 0 || qty > toMinor(p.low_stock_threshold))) return false;
+      return !needle || p.name.toLowerCase().includes(needle) || p.barcode?.toLowerCase().includes(needle) || p.category?.toLowerCase().includes(needle);
+    });
+  }, [products, dq, filter]);
+
+  const counts = useMemo(() => {
+    const rows = base.data ?? [];
+    return {
+      low: rows.filter((p) => toMinor(p.stock_qty) > 0 && toMinor(p.stock_qty) <= toMinor(p.low_stock_threshold)).length,
+      out: rows.filter((p) => toMinor(p.stock_qty) <= 0).length,
+    };
+  }, [base.data]);
+
+  const toggleCost = async () => {
+    if (showCost) return setShowCost(false);
+    const ok = await withElevation('Show cost prices', async () => {
+      await withCost.refetch();
+      return true;
+    });
+    if (ok) setShowCost(true);
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Stock"
+        subtitle={`${base.data?.length ?? 0} items`}
+        action={
+          manage ? (
+            <div className="flex gap-2">
+              {can('cost.view') && (
+                <Button variant="secondary" icon={showCost ? <EyeOff className="size-4" /> : <Eye className="size-4" />} onClick={() => void toggleCost()}>
+                  <span className="hidden sm:inline">{showCost ? 'Hide cost' : 'Show cost'}</span>
+                </Button>
+              )}
+              <Button icon={<PackagePlus className="size-5" />} onClick={() => setEditing('new')}>
+                <span className="hidden sm:inline">Add item</span>
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
+      <div className="mb-3 space-y-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
+          <Input type="search" placeholder="Search item, barcode, category" className="pl-10" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search stock" />
+        </div>
+        <FilterPills
+          label="Stock filters"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'low', label: 'Low stock', count: counts.low },
+            { value: 'out', label: 'Out of stock', count: counts.out },
+          ]}
+        />
+      </div>
+
+      {base.isLoading ? (
+        <SkeletonList rows={6} />
+      ) : !list.length ? (
+        <Card>
+          <EmptyState
+            icon={<Package className="size-6" />}
+            title={base.data?.length ? 'Nothing matches' : 'No items yet'}
+            body={base.data?.length ? undefined : 'Add your fast-moving items so billing is one tap.'}
+            action={!base.data?.length ? <Button onClick={() => setEditing('new')}>Add first item</Button> : undefined}
+          />
+        </Card>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
+          {list.map((p) => {
+            const margin = showCost && p.cost_price != null ? toMinor(p.sale_price) - toMinor(p.cost_price) : null;
+            return (
+              <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                <button type="button" disabled={!manage} onClick={() => setEditing(p)} className="pressable min-w-0 flex-1 text-left disabled:opacity-100">
+                  <p className="truncate font-semibold">{p.name}</p>
+                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
+                    <span className="num">{formatMoney(p.sale_price)}</span>
+                    {p.category && <span>· {p.category}</span>}
+                    {showCost && (
+                      <span className="num text-on-primary-tint">
+                        · cost {p.cost_price != null ? formatMoney(p.cost_price) : '—'}
+                        {margin !== null && ` · margin ${formatMinor(margin)}`}
+                      </span>
+                    )}
+                  </p>
+                </button>
+                <StockBadge p={p} />
+                {manage && (
+                  <Button size="sm" variant="secondary" aria-label={`Adjust stock for ${p.name}`} onClick={() => setAdjusting(p)}>
+                    <SlidersHorizontal className="size-4" />
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <ProductSheet product={editing} costVisible={showCost} onClose={() => setEditing(null)} />
+      <AdjustStockSheet product={adjusting} onClose={() => setAdjusting(null)} />
+    </div>
+  );
+}
+
+const ProductSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name').max(80),
+  sale_price: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Enter a price'),
+  cost_price: z.string().regex(/^(\d{1,10}(\.\d{1,2})?)?$/, 'Enter a valid cost'),
+  stock_qty: z.string().regex(/^\d{0,8}(\.\d{1,2})?$/, 'Enter a quantity'),
+  low_stock_threshold: z.string().regex(/^\d{0,8}(\.\d{1,2})?$/, 'Enter a number'),
+  category: z.string().max(40),
+  barcode: z.string().regex(/^([A-Za-z0-9-]{3,32})?$/, '3–32 letters or digits'),
+  unit: z.string().trim().min(1).max(12),
+});
+
+function ProductSheet({ product, costVisible, onClose }: { product: Product | 'new' | null; costVisible: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const isNew = product === 'new';
+  const p = product && product !== 'new' ? product : null;
+  const [form, setForm] = useState<z.input<typeof ProductSchema>>({ name: '', sale_price: '', cost_price: '', stock_qty: '', low_stock_threshold: '5', category: '', barcode: '', unit: 'pc' });
+  const [errors, setErrors] = useState<Record<string, string> | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!product) return;
+    setErrors(null);
+    setForm({
+      name: p?.name ?? '',
+      sale_price: p ? String(Number(p.sale_price)) : '',
+      cost_price: p?.cost_price != null ? String(Number(p.cost_price)) : '',
+      stock_qty: p ? String(Number(p.stock_qty)) : '',
+      low_stock_threshold: p ? String(Number(p.low_stock_threshold)) : '5',
+      category: p?.category ?? '',
+      barcode: p?.barcode ?? '',
+      unit: p?.unit ?? 'pc',
+    });
+  }, [product]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const set = (k: keyof typeof form, numeric = false) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [k]: numeric ? sanitizeAmount(e.target.value) : e.target.value }));
+
+  const save = async () => {
+    const errs = fieldErrors(ProductSchema, form);
+    setErrors(errs);
+    if (errs) return;
+    setSaving(true);
+    try {
+      const body: Record<string, unknown> = {
+        name: form.name.trim(),
+        sale_price: form.sale_price,
+        category: form.category.trim() || null,
+        barcode: form.barcode.trim() || null,
+        unit: form.unit.trim(),
+        low_stock_threshold: form.low_stock_threshold || '0',
+      };
+      // Cost is only sent when it's visible (PIN-elevated); the server ignores it otherwise.
+      if (isNew || costVisible) body.cost_price = form.cost_price || null;
+      if (isNew) body.stock_qty = form.stock_qty || '0';
+      await api(isNew ? '/products' : `/products/${p!.id}`, { method: isNew ? 'POST' : 'PATCH', body });
+      await qc.invalidateQueries({ queryKey: ['products'] });
+      toast.success(isNew ? `${form.name} added` : 'Item updated');
+      onClose();
+    } catch (e) {
+      toast.error((e as ApiError).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const archive = async () => {
+    if (!p || !confirm(`Remove ${p.name} from the counter? Past bills keep it.`)) return;
+    await api(`/products/${p.id}`, { method: 'PATCH', body: { is_active: false } });
+    await qc.invalidateQueries({ queryKey: ['products'] });
+    onClose();
+  };
+
+  return (
+    <BottomSheet
+      open={!!product}
+      onClose={onClose}
+      dismissible={!saving}
+      title={isNew ? 'Add item' : 'Edit item'}
+      footer={
+        <div className="flex gap-2">
+          {!isNew && (
+            <Button variant="danger-soft" onClick={() => void archive()}>
+              Remove
+            </Button>
+          )}
+          <Button block size="lg" loading={saving} onClick={() => void save()}>
+            {isNew ? 'Add item' : 'Save'}
+          </Button>
+        </div>
+      }
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <Field label="Item name" error={errors?.name} htmlFor="p-name">
+          <Input id="p-name" data-autofocus value={form.name} onChange={set('name')} invalid={!!errors?.name} placeholder="e.g. Atta 5kg" />
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Sale price" error={errors?.sale_price} htmlFor="p-price">
+            <Input id="p-price" mono inputMode="decimal" value={form.sale_price} onChange={set('sale_price', true)} invalid={!!errors?.sale_price} />
+          </Field>
+          <Field label="Cost price" hint={isNew || costVisible ? 'Private' : 'PIN'} error={errors?.cost_price} htmlFor="p-cost">
+            <Input
+              id="p-cost"
+              mono
+              inputMode="decimal"
+              disabled={!isNew && !costVisible}
+              placeholder={!isNew && !costVisible ? '••••' : ''}
+              value={!isNew && !costVisible ? '' : form.cost_price}
+              onChange={set('cost_price', true)}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {isNew && (
+            <Field label="Opening stock" htmlFor="p-qty">
+              <Input id="p-qty" mono inputMode="decimal" value={form.stock_qty} onChange={set('stock_qty', true)} placeholder="0" />
+            </Field>
+          )}
+          <Field label="Low alert at" htmlFor="p-low">
+            <Input id="p-low" mono inputMode="decimal" value={form.low_stock_threshold} onChange={set('low_stock_threshold', true)} />
+          </Field>
+          <Field label="Unit" htmlFor="p-unit">
+            <Input id="p-unit" value={form.unit} onChange={set('unit')} placeholder="pc / kg / L" />
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Category" hint="Optional" htmlFor="p-cat">
+            <Input id="p-cat" value={form.category} onChange={set('category')} placeholder="Dairy" />
+          </Field>
+          <Field label="Barcode" hint="Optional" error={errors?.barcode} htmlFor="p-bar">
+            <Input id="p-bar" mono value={form.barcode} onChange={set('barcode')} invalid={!!errors?.barcode} />
+          </Field>
+        </div>
+        <button type="submit" className="hidden" />
+      </form>
+    </BottomSheet>
+  );
+}
+
+function AdjustStockSheet({ product, onClose }: { product: Product | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [mode, setMode] = useState<'add' | 'remove'>('add');
+  const [qty, setQty] = useState('');
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (product) {
+      setMode('add');
+      setQty('');
+      setReason('');
+    }
+  }, [product]);
+
+  const save = async () => {
+    if (!product || !(toMinor(qty || '0') > 0)) return;
+    setSaving(true);
+    try {
+      const delta = (mode === 'add' ? 1 : -1) * Number(qty);
+      await api(`/products/${product.id}/adjust-stock`, { body: { delta, reason: reason.trim() || (mode === 'add' ? 'Restock' : 'Damaged / expired') } });
+      await qc.invalidateQueries({ queryKey: ['products'] });
+      await qc.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success(`${product.name}: stock ${mode === 'add' ? '+' : '−'}${qty}`);
+      onClose();
+    } catch (e) {
+      toast.error((e as ApiError).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <BottomSheet
+      open={!!product}
+      onClose={onClose}
+      title={product ? `Stock · ${product.name}` : ''}
+      footer={
+        <Button block size="lg" variant={mode === 'add' ? 'cash' : 'rose'} loading={saving} disabled={!(toMinor(qty || '0') > 0)} onClick={() => void save()}>
+          {mode === 'add' ? 'Add to stock' : 'Remove from stock'}
+        </Button>
+      }
+    >
+      {product && (
+        <div className="space-y-4">
+          <p className="num text-sm text-ink-muted">
+            Now: {formatQty(product.stock_qty)} {product.unit}
+          </p>
+          <SegmentedControl
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'add', label: 'Restock (+)' },
+              { value: 'remove', label: 'Remove (−)' },
+            ]}
+          />
+          <Field label="Quantity" htmlFor="a-qty">
+            <Input id="a-qty" data-autofocus mono inputMode="decimal" value={qty} onChange={(e) => setQty(sanitizeAmount(e.target.value))} placeholder="0" className="text-xl" />
+          </Field>
+          <Field label="Reason" hint="Optional" htmlFor="a-reason">
+            <Input id="a-reason" value={reason} maxLength={120} onChange={(e) => setReason(e.target.value)} placeholder={mode === 'add' ? 'Distributor delivery' : 'Damaged / expired'} />
+          </Field>
+        </div>
+      )}
+    </BottomSheet>
+  );
+}
