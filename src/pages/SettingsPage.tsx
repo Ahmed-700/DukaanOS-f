@@ -14,7 +14,8 @@ import { usePushNotifications } from '../hooks/usePushNotifications';
 import { useMe } from '../hooks/useShopData';
 import { api, ApiError } from '../lib/apiClient';
 import { reminderMessage } from '../lib/whatsapp';
-import { bankFieldsSchema, fieldErrors, pinSchema } from '../lib/validators';
+import { PasswordChecklist, PasswordInput, passwordIsStrong } from '../components/auth/PasswordField';
+import { bankFieldsSchema, fieldErrors, pinSchema, usernameSchema } from '../lib/validators';
 import type { Shop } from '../types/database';
 
 export default function SettingsPage() {
@@ -30,6 +31,7 @@ export default function SettingsPage() {
       {perms.includes('settings.manage') && <BankSection shop={shop} />}
       {perms.includes('team.manage') && <TeamLinkCard />}
       {!isOwner && <MyAccountCard name={me?.membership?.display_name ?? null} shift={me?.membership?.shift_start && me.membership.shift_end ? `${me.membership.shift_start}–${me.membership.shift_end}` : null} />}
+      <LoginDetailsCard username={me?.user.username ?? null} email={me?.user.email ?? null} isStaff={!!me?.user.is_staff_account} />
       <PinSection hasPin={!!me?.membership?.has_pin} />
       <NotificationsSection isOwner={isOwner} />
       <Card>
@@ -394,5 +396,140 @@ function MyAccountCard({ name, shift }: { name: string | null; shift: string | n
         </p>
       </div>
     </Card>
+  );
+}
+
+/** Sign-in details: optional username (anyone) and change password. */
+function LoginDetailsCard({ username, email, isStaff }: { username: string | null; email: string | null; isStaff: boolean }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [value, setValue] = useState(username ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  useEffect(() => setValue(username ?? ''), [username]);
+  const dirty = value.trim().toLowerCase() !== (username ?? '');
+
+  const save = async () => {
+    const v = value.trim().toLowerCase();
+    if (v) {
+      const r = usernameSchema.safeParse(v);
+      if (!r.success) return setError(r.error.issues[0]!.message);
+    } else if (isStaff) {
+      return setError('Your account signs in with a username, so it can’t be empty');
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api('/me/username', { method: 'PUT', body: { username: v || null } });
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      toast.success(v ? `You can now sign in as ${v}` : 'Username removed');
+    } catch (e) {
+      setError((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <SectionTitle
+        icon={<KeyRound className="size-5" />}
+        title="Sign-in details"
+        sub={isStaff ? 'You sign in with your username and password.' : 'Your email is your main login. A username is optional: you can sign in with either.'}
+      />
+      <div className="space-y-4">
+        {email && (
+          <p className="text-sm">
+            <span className="text-ink-muted">Email: </span>
+            <b>{email}</b>
+          </p>
+        )}
+        <Field label="Username" hint={isStaff ? 'Required for your account' : 'Optional'} error={error} htmlFor="my-username">
+          <div className="flex gap-2">
+            <Input
+              id="my-username"
+              mono
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="e.g. sharma.store"
+              maxLength={24}
+              value={value}
+              invalid={!!error}
+              onChange={(e) => {
+                setValue(e.target.value.toLowerCase());
+                setError(null);
+              }}
+            />
+            <Button variant="secondary" disabled={!dirty} loading={busy} onClick={() => void save()}>
+              Save
+            </Button>
+          </div>
+        </Field>
+        <p className="-mt-2 text-xs text-ink-muted">3–24 characters: letters, numbers, dot (.) and underscore (_)</p>
+        <Button block variant="secondary" icon={<Lock className="size-4" />} onClick={() => setPwOpen(true)}>
+          Change password
+        </Button>
+      </div>
+      <ChangePasswordSheet open={pwOpen} onClose={() => setPwOpen(false)} />
+    </Card>
+  );
+}
+
+function ChangePasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const toast = useToast();
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setPassword('');
+      setConfirm('');
+      setError(null);
+    }
+  }, [open]);
+
+  const save = async () => {
+    if (!passwordIsStrong(password)) return setError('Password does not meet all the rules below');
+    if (password !== confirm) return setError('Passwords do not match');
+    setBusy(true);
+    try {
+      await api('/me/password', { body: { password } });
+      toast.success('Password changed');
+      onClose();
+    } catch (e) {
+      setError((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      dismissible={!busy}
+      size="sm"
+      title="Change password"
+      footer={
+        <Button block size="lg" loading={busy} onClick={() => void save()}>
+          Save new password
+        </Button>
+      }
+    >
+      <div className="space-y-4">
+        <div>
+          <Field label="New password" htmlFor="cp-new">
+            <PasswordInput id="cp-new" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+          <PasswordChecklist password={password} />
+        </div>
+        <Field label="Confirm new password" htmlFor="cp-confirm">
+          <PasswordInput id="cp-confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        </Field>
+        {error && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{error}</p>}
+      </div>
+    </BottomSheet>
   );
 }

@@ -91,3 +91,46 @@ export function suggestEmail(email: string): string | null {
   const best = COMMON_DOMAINS.map((d) => ({ d, n: editDistance(domain, d) })).sort((x, y) => x.n - y.n)[0]!;
   return best.n > 0 && best.n <= 2 ? `${user}@${best.d}` : null;
 }
+
+// ------------------------------------------------------------------ usernames (mirror server rules)
+const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'owner', 'root', 'system', 'support', 'help', 'dukaanos', 'staff', 'cashier', 'manager', 'api', 'login', 'null', 'undefined']);
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .refine((v) => v.length > 0, 'Enter a username')
+  .refine((v) => !/\s/.test(v), 'Usernames can’t contain spaces')
+  .refine((v) => v.length >= 3 && v.length <= 24, 'Username must be 3–24 characters')
+  .refine((v) => /^[a-z0-9._]+$/.test(v), 'Use only letters, numbers, dot (.) and underscore (_)')
+  .refine((v) => /^[a-z0-9]/.test(v) && /[a-z0-9]$/.test(v), 'Username must start and end with a letter or number')
+  .refine((v) => !/[._]{2}/.test(v), 'Don’t put two dots or underscores in a row')
+  .refine((v) => !RESERVED_USERNAMES.has(v), 'That username is reserved. Pick another');
+
+/** "Ali Raza" → "ali.raza" (a starting suggestion for the owner). */
+export function suggestUsername(name: string) {
+  return name
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('.')
+    .slice(0, 24);
+}
+
+/** Strong random password meeting all 5 rules, avoiding look-alike characters. */
+export function generatePassword(length = 12) {
+  const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?'];
+  const all = sets.join('');
+  const pick = (chars: string) => chars[crypto.getRandomValues(new Uint32Array(1))[0]! % chars.length]!;
+  const out = sets.map(pick);
+  while (out.length < length) out.push(pick(all));
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0]! % (i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out.join('');
+}

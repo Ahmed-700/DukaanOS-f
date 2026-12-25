@@ -4,7 +4,6 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../hooks/useAuth';
 import { useMe } from '../../hooks/useShopData';
 import { ApiError } from '../../lib/apiClient';
-import { getPendingInvite } from '../../lib/pendingInvite';
 import type { Permission } from '../../lib/permissions';
 import { supabase } from '../../lib/supabaseClient';
 import type { Role } from '../../types/database';
@@ -79,12 +78,9 @@ export function ProtectedRoute({ requireShop = true, roles, perm }: { requireSho
   if (me.isError || !me.data) return <ServerUnreachable error={me.error} retrying={me.isFetching} onRetry={() => void me.refetch()} />;
 
   if (me.data.membership?.status === 'disabled') return <AccessDisabled />;
-  if (requireShop && !me.data.shop) {
-    // A new cashier who signed up from an invite goes back to it, not to shop setup.
-    const invite = getPendingInvite();
-    return <Navigate to={invite ? `/invite/${invite}` : '/onboarding'} replace />;
-  }
-  if (!requireShop && !me.data.shop && getPendingInvite()) return <Navigate to={`/invite/${getPendingInvite()}`} replace />;
+  // Owner-created accounts must set their own password before anything else.
+  if (me.data.user.must_change_password && location.pathname !== '/set-password') return <Navigate to="/set-password" replace />;
+  if (requireShop && !me.data.shop) return <Navigate to="/onboarding" replace />;
   if (!requireShop && me.data.shop) return <Navigate to="/" replace />;
   if (roles && me.data.membership && !roles.includes(me.data.membership.role)) return <Navigate to="/" replace />;
   if (perm && !me.data.membership?.permissions?.includes(perm)) return <Navigate to="/" replace />;

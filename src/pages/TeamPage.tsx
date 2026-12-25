@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Copy, KeyRound, Link2, MoreHorizontal, Share2, ShieldCheck, Trash2, UserPlus, Users } from 'lucide-react';
+import { AtSign, CheckCircle2, Clock, Copy, KeyRound, Loader2, MoreHorizontal, Share2, ShieldCheck, Trash2, UserPlus, Users, Wand2, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { PasswordChecklist, PasswordInput, passwordIsStrong } from '../components/auth/PasswordField';
 import { BottomSheet } from '../components/ui/BottomSheet';
 import { useConfirm } from '../components/ui/ConfirmDialog';
 import { Button, Card, EmptyState, Field, Input, PageHeader, Pill } from '../components/ui/primitives';
@@ -8,24 +9,19 @@ import { SkeletonList } from '../components/ui/SkeletonList';
 import { useToast } from '../components/ui/Toast';
 import { useShop } from '../hooks/useShopData';
 import { api, ApiError } from '../lib/apiClient';
-import { fullDate, relativeDay } from '../lib/dates';
+import { relativeDay } from '../lib/dates';
 import { copyText, shareText } from '../lib/share';
-import { emailSchema, personNameSchema } from '../lib/validators';
-import type { TeamInvite, TeamMember } from '../types/api';
-import { LinkValidityPicker } from '../components/khata/LinkValidityPicker';
+import { generatePassword, personNameSchema, suggestUsername, usernameSchema } from '../lib/validators';
+import type { TeamMember } from '../types/api';
 
-interface TeamResponse {
-  members: TeamMember[];
-  invites: TeamInvite[];
-}
-
-const shiftText = (s: string | null, e: string | null) => (s && e ? `${s}–${e}` : 'No shift set');
+const shiftText = (s: string | null, e: string | null) => (s && e ? `${s}–${e}` : null);
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export default function TeamPage() {
   const { shop } = useShop();
-  const [inviting, setInviting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<TeamMember | null>(null);
-  const q = useQuery({ queryKey: ['team'], queryFn: () => api<TeamResponse>('/team') });
+  const q = useQuery({ queryKey: ['team'], queryFn: () => api<{ members: TeamMember[] }>('/team') });
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -33,8 +29,8 @@ export default function TeamPage() {
         title="Team"
         subtitle={`People who can use ${shop?.name ?? 'your shop'}`}
         action={
-          <Button icon={<UserPlus className="size-5" />} onClick={() => setInviting(true)}>
-            <span className="hidden sm:inline">Invite cashier</span>
+          <Button icon={<UserPlus className="size-5" />} aria-label="Add cashier" onClick={() => setAdding(true)}>
+            <span className="hidden sm:inline">Add cashier</span>
           </Button>
         }
       />
@@ -49,16 +45,17 @@ export default function TeamPage() {
             {q.data.members.map((m) => (
               <li key={m.id} className="flex items-center gap-3 px-4 py-3">
                 <div className={`grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold ${m.role === 'owner' ? 'bg-primary text-white' : 'bg-primary-tint text-on-primary-tint'}`}>
-                  {(m.display_name ?? m.email ?? '?').slice(0, 1).toUpperCase()}
+                  {(m.display_name ?? m.username ?? '?').slice(0, 1).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 truncate font-semibold">
-                    {m.display_name ?? m.email}
+                    {m.display_name ?? m.username ?? m.email}
                     {m.status === 'disabled' && <Pill tone="rose">Access off</Pill>}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
-                    {m.email}
-                    {m.role === 'cashier' && (
+                    {m.username ? <span className="num">@{m.username}</span> : m.email}
+                    {m.title && <> · {m.title}</>}
+                    {shiftText(m.shift_start, m.shift_end) && (
                       <>
                         {' '}
                         · <span className="num">{shiftText(m.shift_start, m.shift_end)}</span>
@@ -66,8 +63,9 @@ export default function TeamPage() {
                     )}
                   </p>
                   <p className="text-[11px] text-ink-muted">
-                    {m.last_seen_at ? `Last active ${relativeDay(m.last_seen_at)}` : 'Not active yet'}
-                    {!m.has_pin && ' · no PIN yet'}
+                    {m.last_seen_at ? `Last active ${relativeDay(m.last_seen_at)}` : 'Hasn’t signed in yet'}
+                    {m.must_change_password && ' · will set own password at sign-in'}
+                    {!m.has_pin && m.last_seen_at && ' · no PIN yet'}
                   </p>
                 </div>
                 <Pill tone={m.role === 'owner' ? 'primary' : 'muted'}>{m.role === 'owner' ? 'Owner' : 'Cashier'}</Pill>
@@ -80,27 +78,15 @@ export default function TeamPage() {
             ))}
           </ul>
 
-          {q.data.members.length === 1 && !q.data.invites.length && (
+          {q.data.members.length === 1 && (
             <Card>
               <EmptyState
                 icon={<Users className="size-6" />}
                 title="No cashiers yet"
-                body="Invite the people who work your counter. They get their own login with cashier access only."
-                action={<Button onClick={() => setInviting(true)}>Invite cashier</Button>}
+                body="Create a username and password for each person who works your counter. They sign in with it. No email needed."
+                action={<Button onClick={() => setAdding(true)}>Add cashier</Button>}
               />
             </Card>
-          )}
-
-          {q.data.invites.length > 0 && (
-            <section>
-              <h2 className="mb-2 text-lg font-semibold">Pending invites</h2>
-              <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-card">
-                {q.data.invites.map((i) => (
-                  <PendingInviteRow key={i.id} invite={i} />
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-ink-muted">For security, invite links can’t be shown again after you create them. Cancel and invite again if the link was lost.</p>
-            </section>
           )}
 
           <Card className="text-sm">
@@ -110,7 +96,7 @@ export default function TeamPage() {
             <ul className="grid gap-1 text-ink-muted sm:grid-cols-2">
               <li>✅ Make sales (cash, bank, khata, split)</li>
               <li>✅ Khata: You Gave / You Got</li>
-              <li>✅ Add customers, send reminders & statements</li>
+              <li>✅ Add customers, send reminders &amp; statements</li>
               <li>✅ Refunds with their PIN and a reason</li>
               <li>✅ Add cash expenses (see only their own)</li>
               <li>✅ Start / end their shift</li>
@@ -121,175 +107,313 @@ export default function TeamPage() {
         </div>
       )}
 
-      <InviteSheet open={inviting} onClose={() => setInviting(false)} />
+      <AddCashierSheet open={adding} onClose={() => setAdding(false)} />
       <MemberSheet member={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }
 
-function PendingInviteRow({ invite }: { invite: TeamInvite }) {
-  const qc = useQueryClient();
-  const toast = useToast();
-  const confirm = useConfirm();
+// ======================================================================= username field
+function useUsernameCheck(value: string, currentUsername?: string | null) {
+  const [state, setState] = useState<{ status: 'idle' | 'checking' | 'ok' | 'taken' | 'invalid'; message?: string; suggestions?: string[] }>({ status: 'idle' });
+  useEffect(() => {
+    const v = value.trim().toLowerCase();
+    if (!v) return setState({ status: 'idle' });
+    const local = usernameSchema.safeParse(v);
+    if (!local.success) return setState({ status: 'invalid', message: local.error.issues[0]!.message });
+    if (currentUsername && v === currentUsername) return setState({ status: 'ok', message: 'Current username' });
+    setState({ status: 'checking' });
+    const t = setTimeout(async () => {
+      try {
+        const r = await api<{ available: boolean; reason: string | null; suggestions: string[] }>(`/team/username-available?u=${encodeURIComponent(v)}`);
+        setState(r.available ? { status: 'ok', message: 'Available' } : { status: 'taken', message: r.reason ?? 'That username is taken', suggestions: r.suggestions });
+      } catch {
+        setState({ status: 'idle' });
+      }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [value, currentUsername]);
+  return state;
+}
+
+function UsernameField({ value, onChange, check, id }: { value: string; onChange: (v: string) => void; check: ReturnType<typeof useUsernameCheck>; id: string }) {
   return (
-    <li className="flex items-center gap-3 px-4 py-3">
-      <Link2 className="size-5 shrink-0 text-ink-muted" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{invite.display_name}</p>
-        <p className="text-xs text-ink-muted">
-          {invite.email ?? 'Any email'} · expires {fullDate(invite.expires_at)}
-        </p>
+    <div>
+      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between text-sm font-semibold">
+        <span>Username</span>
+        <span className="text-xs font-medium text-ink-muted">They sign in with this</span>
+      </label>
+      <div className="relative">
+        <AtSign className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+        <Input
+          id={id}
+          mono
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="ali.raza"
+          maxLength={24}
+          className="pl-9 pr-10"
+          value={value}
+          invalid={check.status === 'invalid' || check.status === 'taken'}
+          onChange={(e) => onChange(e.target.value.toLowerCase())}
+        />
+        <span className="absolute right-3 top-1/2 -translate-y-1/2">
+          {check.status === 'checking' && <Loader2 className="size-4 animate-spin text-ink-muted" />}
+          {check.status === 'ok' && <CheckCircle2 className="size-4 text-cash-accent" />}
+          {(check.status === 'taken' || check.status === 'invalid') && <XCircle className="size-4 text-rose" />}
+        </span>
       </div>
-      <Button
-        size="sm"
-        variant="danger-soft"
-        onClick={async () => {
-          if (!(await confirm({ title: 'Cancel invite?', body: `${invite.display_name} won't be able to use the link.`, confirmLabel: 'Cancel invite', tone: 'rose' }))) return;
-          try {
-            await api(`/team/invites/${invite.id}/revoke`, { method: 'POST' });
-            await qc.invalidateQueries({ queryKey: ['team'] });
-            toast.success('Invite cancelled');
-          } catch (e) {
-            toast.error((e as ApiError).message);
-          }
-        }}
-      >
-        Cancel
-      </Button>
-    </li>
+      {check.message && (
+        <p className={`mt-1 text-xs font-semibold ${check.status === 'ok' ? 'text-cash dark:text-cash-accent' : 'text-rose'}`} role={check.status === 'ok' ? undefined : 'alert'}>
+          {check.message}
+        </p>
+      )}
+      {check.status === 'taken' && !!check.suggestions?.length && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-ink-muted">Try:</span>
+          {check.suggestions.map((s) => (
+            <button key={s} type="button" onClick={() => onChange(s)} className="pressable num rounded-full border border-line px-2.5 py-1 font-semibold hover:bg-muted">
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+      {check.status === 'idle' && <p className="mt-1 text-xs text-ink-muted">3–24 characters: letters, numbers, dot (.) and underscore (_)</p>}
+    </div>
   );
 }
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+function credentialsMessage(shopName: string, name: string, username: string, password: string, mustChange: boolean) {
+  return [
+    `Assalam o Alaikum ${name},`,
+    '',
+    `Your DukaanOS cashier login for *${shopName}*:`,
+    '',
+    `Open: ${window.location.origin}/login`,
+    `Username: ${username}`,
+    `Password: ${password}`,
+    '',
+    mustChange ? 'You’ll be asked to set your own password the first time you sign in.' : 'Please keep this password private.',
+  ].join('\n');
+}
 
-function InviteSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+// ======================================================================= add cashier
+function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const { shop } = useShop();
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [title, setTitle] = useState('');
+  const [username, setUsername] = useState('');
+  const [usernameTouched, setUsernameTouched] = useState(false);
+  const [password, setPassword] = useState('');
+  const [mustChange, setMustChange] = useState(true);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
-  const [days, setDays] = useState<number | null>(7);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [busy, setBusy] = useState(false);
-  const [link, setLink] = useState<{ url: string; expires_at: string } | null>(null);
+  const [created, setCreated] = useState<{ name: string; username: string; password: string; mustChange: boolean } | null>(null);
+  const check = useUsernameCheck(username);
 
   useEffect(() => {
     if (open) {
       setName('');
-      setEmail('');
+      setTitle('');
+      setUsername('');
+      setUsernameTouched(false);
+      setPassword('');
+      setMustChange(true);
       setStart('');
       setEnd('');
-      setDays(7);
       setErrors({});
-      setLink(null);
+      setCreated(null);
     }
   }, [open]);
+
+  // Suggest a username from the name until the owner types their own.
+  useEffect(() => {
+    if (!usernameTouched) setUsername(suggestUsername(name));
+  }, [name, usernameTouched]);
 
   const create = async () => {
     const e: Record<string, string | undefined> = {
       name: personNameSchema.safeParse(name).error?.issues[0]?.message,
-      email: email.trim() ? emailSchema.safeParse(email).error?.issues[0]?.message : undefined,
-      start: start && !TIME.test(start) ? 'Use HH:MM' : !start !== !end ? 'Give both start and end, or leave both empty' : undefined,
-      days: days ? undefined : 'Choose how long the invite works',
+      username: check.status === 'invalid' || check.status === 'taken' ? check.message : usernameSchema.safeParse(username).error?.issues[0]?.message,
+      password: !password ? 'Enter a password (or tap Generate)' : !passwordIsStrong(password) ? 'Password does not meet all the rules below' : undefined,
+      shift: (start && !TIME.test(start)) || (end && !TIME.test(end)) ? 'Use HH:MM' : !start !== !end ? 'Give both start and end, or leave both empty' : undefined,
     };
     setErrors(e);
     if (Object.values(e).some(Boolean)) return;
     setBusy(true);
     try {
-      const r = await api<{ url: string; expires_at: string }>('/team/invites', {
+      const cleanName = personNameSchema.parse(name);
+      const cleanUser = usernameSchema.parse(username);
+      await api('/team/members', {
         body: {
-          display_name: personNameSchema.parse(name),
-          email: email.trim() ? emailSchema.parse(email) : '',
+          display_name: cleanName,
+          title: title.trim() || null,
+          username: cleanUser,
+          password,
           shift_start: start || null,
           shift_end: end || null,
-          days,
+          must_change_password: mustChange,
         },
       });
-      setLink(r);
+      setCreated({ name: cleanName, username: cleanUser, password, mustChange });
       await qc.invalidateQueries({ queryKey: ['team'] });
     } catch (err) {
-      toast.error((err as ApiError).message);
+      const ae = err as ApiError;
+      if (ae.code === 'USERNAME_TAKEN') setErrors({ username: ae.message });
+      else if (ae.details?.fields?.[0]) setErrors({ [ae.details.fields[0].path === 'display_name' ? 'name' : ae.details.fields[0].path]: ae.message });
+      else toast.error(ae.message);
     } finally {
       setBusy(false);
     }
   };
 
-  const message = link
-    ? `Assalam o Alaikum ${name.trim()},\n\nYou've been invited to use DukaanOS as a cashier at *${shop?.name ?? 'our shop'}*.\n\nOpen this link to create your account and join (valid until ${fullDate(link.expires_at)}):\n${link.url}`
-    : '';
+  const message = created ? credentialsMessage(shop?.name ?? 'our shop', created.name, created.username, created.password, created.mustChange) : '';
 
   return (
     <BottomSheet
       open={open}
       onClose={onClose}
       dismissible={!busy}
-      title={link ? 'Invite ready' : 'Invite cashier'}
+      title={created ? 'Cashier account ready' : 'Add cashier'}
       footer={
-        link ? (
+        created ? (
           <div className="grid grid-cols-[auto_1fr] gap-2">
-            <Button variant="secondary" icon={<Copy className="size-4" />} onClick={async () => (await copyText(message)) && toast.success('Invite copied')}>
+            <Button variant="secondary" icon={<Copy className="size-4" />} onClick={async () => (await copyText(message)) && toast.success('Login details copied')}>
               Copy
             </Button>
-            <Button variant="cash" icon={<Share2 className="size-4" />} onClick={() => void shareText(message, { title: 'DukaanOS invite' })}>
+            <Button variant="cash" icon={<Share2 className="size-4" />} onClick={() => void shareText(message, { title: 'DukaanOS login' })}>
               Share on WhatsApp
             </Button>
           </div>
         ) : (
           <Button block size="lg" loading={busy} icon={<UserPlus className="size-5" />} onClick={() => void create()}>
-            Create invite link
+            Create cashier account
           </Button>
         )
       }
     >
-      {link ? (
+      {created ? (
         <div className="space-y-3">
-          <p className="text-sm text-ink-muted">Send this link to {name.trim()}. It works once and expires on {fullDate(link.expires_at)}.</p>
-          <pre className="num whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs leading-5">{message}</pre>
-          <p className="text-xs text-ink-muted">Copy it now: for security the link can’t be shown again later.</p>
+          <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-muted">Name</span>
+              <b>{created.name}</b>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-muted">Username</span>
+              <b className="num">{created.username}</b>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-muted">Password</span>
+              <b className="num break-all">{created.password}</b>
+            </div>
+          </div>
+          <p className="text-sm text-ink-muted">
+            Send these to {created.name}. They open DukaanOS, choose <b>Sign in</b>, and type the username and password.
+            {created.mustChange && ' They’ll set their own password the first time.'}
+          </p>
+          <p className="rounded bg-amber-tint p-3 text-xs text-on-amber-tint">Copy or share now: for security the password can’t be shown again. You can always set a new one from Team.</p>
         </div>
       ) : (
-        <div className="space-y-4">
-          <Field label="Cashier’s name" error={errors.name} htmlFor="inv-name">
-            <Input id="inv-name" data-autofocus value={name} maxLength={60} placeholder="e.g. Ali Raza" onChange={(e) => setName(e.target.value)} invalid={!!errors.name} />
+        <form
+          noValidate
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void create();
+          }}
+        >
+          <Field label="Cashier’s name" error={errors.name} htmlFor="ac-name">
+            <Input id="ac-name" data-autofocus autoComplete="off" value={name} maxLength={60} placeholder="e.g. Ali Raza" onChange={(e) => setName(e.target.value)} invalid={!!errors.name} />
           </Field>
-          <Field label="Their email" hint="Optional: only this email can accept" error={errors.email} htmlFor="inv-email">
-            <Input id="inv-email" type="email" inputMode="email" autoCapitalize="none" value={email} placeholder="name@gmail.com" onChange={(e) => setEmail(e.target.value)} invalid={!!errors.email} />
-          </Field>
+          <div className="grid grid-cols-[auto_1fr] items-end gap-2">
+            <Field label="Role">
+              <div className="flex h-12 items-center rounded border border-line bg-muted px-3 text-sm font-semibold">Cashier</div>
+            </Field>
+            <Field label="Title" hint="Optional" htmlFor="ac-title">
+              <Input id="ac-title" value={title} maxLength={40} placeholder="e.g. Morning cashier" onChange={(e) => setTitle(e.target.value)} />
+            </Field>
+          </div>
+          <div>
+            <UsernameField
+              id="ac-username"
+              value={username}
+              check={check}
+              onChange={(v) => {
+                setUsernameTouched(true);
+                setUsername(v);
+                setErrors((x) => ({ ...x, username: undefined }));
+              }}
+            />
+            {errors.username && check.status !== 'invalid' && check.status !== 'taken' && <p className="mt-1 text-xs font-semibold text-rose">{errors.username}</p>}
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="ac-password" className="text-sm font-semibold">
+                Password
+              </label>
+              <button type="button" onClick={() => setPassword(generatePassword())} className="pressable flex items-center gap-1 text-xs font-semibold text-primary">
+                <Wand2 className="size-3.5" /> Generate
+              </button>
+            </div>
+            <PasswordInput id="ac-password" autoComplete="new-password" value={password} invalid={!!errors.password} onChange={(e) => setPassword(e.target.value)} />
+            {errors.password && <p className="mt-1 text-xs font-semibold text-rose">{errors.password}</p>}
+            {(password || errors.password) && <PasswordChecklist password={password} />}
+          </div>
+          <label className="flex items-start gap-3 rounded bg-muted p-3">
+            <input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-primary)]" />
+            <span>
+              <span className="block text-sm font-semibold">Ask them to set their own password on first sign-in</span>
+              <span className="text-xs text-ink-muted">Recommended: you won’t know their password after that.</span>
+            </span>
+          </label>
           <div>
             <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
-              <Clock className="size-4 text-primary" /> Shift <span className="font-medium text-ink-muted">(optional, for labels only)</span>
+              <Clock className="size-4 text-primary" /> Shift <span className="font-medium text-ink-muted">(optional, label only)</span>
             </p>
             <div className="grid grid-cols-2 gap-2">
-              <Input type="time" aria-label="Shift starts" value={start} onChange={(e) => setStart(e.target.value)} invalid={!!errors.start} />
-              <Input type="time" aria-label="Shift ends" value={end} onChange={(e) => setEnd(e.target.value)} invalid={!!errors.start} />
+              <Input type="time" aria-label="Shift starts" value={start} onChange={(e) => setStart(e.target.value)} invalid={!!errors.shift} />
+              <Input type="time" aria-label="Shift ends" value={end} onChange={(e) => setEnd(e.target.value)} invalid={!!errors.shift} />
             </div>
-            {errors.start && <p className="mt-1 text-xs font-semibold text-rose">{errors.start}</p>}
+            {errors.shift && <p className="mt-1 text-xs font-semibold text-rose">{errors.shift}</p>}
           </div>
-          <LinkValidityPicker value={days} onChange={setDays} error={errors.days} />
-        </div>
+          <button type="submit" className="hidden" />
+        </form>
       )}
     </BottomSheet>
   );
 }
 
+// ======================================================================= manage cashier
 function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const confirm = useConfirm();
+  const { shop } = useShop();
   const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
+  const [username, setUsername] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const check = useUsernameCheck(username, member?.username);
 
   useEffect(() => {
     if (member) {
       setName(member.display_name ?? '');
+      setTitle(member.title ?? '');
+      setUsername(member.username ?? '');
       setStart(member.shift_start ?? '');
       setEnd(member.shift_end ?? '');
       setError(null);
+      setResetting(false);
     }
   }, [member]);
 
@@ -302,10 +426,20 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
   const save = async () => {
     const nameErr = personNameSchema.safeParse(name).error?.issues[0]?.message;
     if (nameErr) return setError(nameErr);
+    if (check.status === 'invalid' || check.status === 'taken') return setError(check.message ?? 'Check the username');
     if (!start !== !end) return setError('Give both shift start and end, or leave both empty');
     setBusy(true);
     try {
-      await api(`/team/members/${member!.id}`, { method: 'PATCH', body: { display_name: personNameSchema.parse(name), shift_start: start || null, shift_end: end || null } });
+      await api(`/team/members/${member!.id}`, {
+        method: 'PATCH',
+        body: {
+          display_name: personNameSchema.parse(name),
+          title: title.trim() || null,
+          ...(username && username !== member!.username ? { username: usernameSchema.parse(username) } : {}),
+          shift_start: start || null,
+          shift_end: end || null,
+        },
+      });
       await done('Saved');
     } catch (e) {
       setError((e as ApiError).message);
@@ -316,7 +450,7 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
 
   const toggle = async () => {
     const off = member!.status === 'active';
-    if (off && !(await confirm({ title: `Turn off ${member!.display_name}'s access?`, body: 'They will be signed out of the shop on their next action. You can turn it back on any time.', confirmLabel: 'Turn off', tone: 'rose' }))) return;
+    if (off && !(await confirm({ title: `Turn off ${member!.display_name}'s access?`, body: 'They can’t sign in or use the shop until you turn it back on.', confirmLabel: 'Turn off', tone: 'rose' }))) return;
     setBusy(true);
     try {
       await api(`/team/members/${member!.id}`, { method: 'PATCH', body: { status: off ? 'disabled' : 'active' } });
@@ -329,7 +463,7 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
   };
 
   const remove = async () => {
-    if (!(await confirm({ title: `Remove ${member!.display_name}?`, body: 'They lose access completely. Their past sales stay in your records. You can invite them again later.', confirmLabel: 'Remove', tone: 'rose' }))) return;
+    if (!(await confirm({ title: `Remove ${member!.display_name}?`, body: 'Their login stops working and the username is freed. Their past sales stay in your records.', confirmLabel: 'Remove', tone: 'rose' }))) return;
     setBusy(true);
     try {
       await api(`/team/members/${member!.id}`, { method: 'DELETE' });
@@ -342,46 +476,147 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
   };
 
   return (
-    <BottomSheet
-      open={!!member}
-      onClose={onClose}
-      dismissible={!busy}
-      title={member?.display_name ?? 'Cashier'}
-      footer={
-        <Button block size="lg" loading={busy} onClick={() => void save()}>
-          Save changes
-        </Button>
-      }
-    >
-      {member && (
-        <div className="space-y-4">
-          <p className="text-sm text-ink-muted">
-            {member.email} · Cashier
-            {!member.has_pin && (
-              <span className="ml-1 inline-flex items-center gap-1">
-                · <KeyRound className="size-3" /> no PIN yet
-              </span>
-            )}
-          </p>
-          <Field label="Name" htmlFor="m-name">
-            <Input id="m-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <div>
-            <p className="mb-1.5 text-sm font-semibold">Shift (label only)</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Input type="time" aria-label="Shift starts" value={start} onChange={(e) => setStart(e.target.value)} />
-              <Input type="time" aria-label="Shift ends" value={end} onChange={(e) => setEnd(e.target.value)} />
+    <>
+      <BottomSheet
+        open={!!member && !resetting}
+        onClose={onClose}
+        dismissible={!busy}
+        title={member?.display_name ?? 'Cashier'}
+        footer={
+          <Button block size="lg" loading={busy} onClick={() => void save()}>
+            Save changes
+          </Button>
+        }
+      >
+        {member && (
+          <div className="space-y-4">
+            <Field label="Name" htmlFor="m-name">
+              <Input id="m-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field label="Title" hint="Optional" htmlFor="m-title">
+              <Input id="m-title" value={title} maxLength={40} placeholder="e.g. Evening cashier" onChange={(e) => setTitle(e.target.value)} />
+            </Field>
+            <UsernameField id="m-username" value={username} check={check} onChange={setUsername} />
+            <div>
+              <p className="mb-1.5 text-sm font-semibold">Shift (label only)</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Input type="time" aria-label="Shift starts" value={start} onChange={(e) => setStart(e.target.value)} />
+                <Input type="time" aria-label="Shift ends" value={end} onChange={(e) => setEnd(e.target.value)} />
+              </div>
+            </div>
+            {error && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{error}</p>}
+            <div className="grid gap-2 border-t border-line pt-4">
+              {member.is_staff_account && (
+                <Button variant="secondary" icon={<KeyRound className="size-4" />} disabled={busy} onClick={() => setResetting(true)}>
+                  Set a new password
+                </Button>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant={member.status === 'active' ? 'secondary' : 'cash'} disabled={busy} onClick={() => void toggle()}>
+                  {member.status === 'active' ? 'Turn off access' : 'Turn access on'}
+                </Button>
+                <Button variant="danger-soft" icon={<Trash2 className="size-4" />} disabled={busy} onClick={() => void remove()}>
+                  Remove
+                </Button>
+              </div>
             </div>
           </div>
-          {error && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{error}</p>}
-          <div className="grid grid-cols-2 gap-2 border-t border-line pt-4">
-            <Button variant={member.status === 'active' ? 'secondary' : 'cash'} disabled={busy} onClick={() => void toggle()}>
-              {member.status === 'active' ? 'Turn off access' : 'Turn access on'}
+        )}
+      </BottomSheet>
+      {member && <ResetPasswordSheet open={resetting} onClose={() => setResetting(false)} member={member} shopName={shop?.name ?? 'our shop'} />}
+    </>
+  );
+}
+
+function ResetPasswordSheet({ open, onClose, member, shopName }: { open: boolean; onClose: () => void; member: TeamMember; shopName: string }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [password, setPassword] = useState('');
+  const [mustChange, setMustChange] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setPassword(generatePassword());
+      setMustChange(true);
+      setError(null);
+      setDone(false);
+    }
+  }, [open]);
+
+  const save = async () => {
+    if (!passwordIsStrong(password)) return setError('Password does not meet all the rules below');
+    setBusy(true);
+    try {
+      await api(`/team/members/${member.id}/password`, { body: { password, must_change_password: mustChange } });
+      await qc.invalidateQueries({ queryKey: ['team'] });
+      setDone(true);
+    } catch (e) {
+      setError((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const message = credentialsMessage(shopName, member.display_name ?? '', member.username ?? '', password, mustChange);
+
+  return (
+    <BottomSheet
+      open={open}
+      onClose={onClose}
+      dismissible={!busy}
+      size="sm"
+      title={done ? 'New password set' : `New password for ${member.display_name}`}
+      footer={
+        done ? (
+          <div className="grid grid-cols-[auto_1fr] gap-2">
+            <Button variant="secondary" icon={<Copy className="size-4" />} onClick={async () => (await copyText(message)) && toast.success('Login details copied')}>
+              Copy
             </Button>
-            <Button variant="danger-soft" icon={<Trash2 className="size-4" />} disabled={busy} onClick={() => void remove()}>
-              Remove
+            <Button variant="cash" icon={<Share2 className="size-4" />} onClick={() => void shareText(message, { title: 'DukaanOS login' })}>
+              Share on WhatsApp
             </Button>
           </div>
+        ) : (
+          <Button block size="lg" loading={busy} icon={<KeyRound className="size-5" />} onClick={() => void save()}>
+            Set password
+          </Button>
+        )
+      }
+    >
+      {done ? (
+        <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
+          <div className="flex justify-between gap-3">
+            <span className="text-ink-muted">Username</span>
+            <b className="num">{member.username}</b>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-ink-muted">New password</span>
+            <b className="num break-all">{password}</b>
+          </div>
+          <p className="pt-1 text-xs text-ink-muted">Their old password no longer works.</p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="rp-password" className="text-sm font-semibold">
+                New password
+              </label>
+              <button type="button" onClick={() => setPassword(generatePassword())} className="pressable flex items-center gap-1 text-xs font-semibold text-primary">
+                <Wand2 className="size-3.5" /> Generate
+              </button>
+            </div>
+            <PasswordInput id="rp-password" autoComplete="new-password" value={password} invalid={!!error} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordChecklist password={password} />
+          </div>
+          <label className="flex items-start gap-3 rounded bg-muted p-3">
+            <input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-primary)]" />
+            <span className="text-sm font-semibold">Ask them to set their own password at next sign-in</span>
+          </label>
+          {error && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{error}</p>}
         </div>
       )}
     </BottomSheet>

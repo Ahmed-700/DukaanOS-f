@@ -21,8 +21,8 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const PublicRecordPage = lazy(() => import('./pages/PublicRecordPage'));
-const InvitePage = lazy(() => import('./pages/InvitePage'));
 const TeamPage = lazy(() => import('./pages/TeamPage'));
+const SetPasswordPage = lazy(() => import('./pages/SetPasswordPage'));
 
 const withSuspense = (el: React.ReactNode) => <Suspense fallback={<FullScreenLoader />}>{el}</Suspense>;
 
@@ -32,7 +32,6 @@ const router = createBrowserRouter([
   { path: '/login', element: withSuspense(<LoginPage />) },
   { path: '/auth/callback', element: withSuspense(<AuthCallbackPage />) },
   { path: '/auth/reset', element: withSuspense(<ResetPasswordPage />) },
-  { path: '/invite/:token', element: withSuspense(<InvitePage />) },
   {
     element: <ProtectedRoute requireShop={false} />,
     children: [{ path: '/onboarding', element: withSuspense(<OnboardingPage />) }],
@@ -40,6 +39,7 @@ const router = createBrowserRouter([
   {
     element: <ProtectedRoute />,
     children: [
+      { path: '/set-password', element: withSuspense(<SetPasswordPage />) },
       {
         element: (
           <ElevationProvider>

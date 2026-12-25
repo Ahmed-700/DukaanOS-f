@@ -6,12 +6,20 @@ export interface ApiErrorBody {
 }
 
 export interface MeResponse {
-  user: { id: string; email: string | null; phone: string | null };
+  user: {
+    id: string;
+    email: string | null;
+    phone: string | null;
+    username: string | null;
+    must_change_password: boolean;
+    is_staff_account: boolean;
+  };
   membership: {
     member_id: string;
     role: Role;
     status: 'active' | 'disabled';
     display_name: string | null;
+    title: string | null;
     has_pin: boolean;
     shift_start: string | null;
     shift_end: string | null;
@@ -69,7 +77,11 @@ export interface TeamMember {
   role: Role;
   status: 'active' | 'disabled';
   display_name: string | null;
+  title: string | null;
+  username: string | null;
   email: string | null;
+  is_staff_account: boolean;
+  must_change_password: boolean;
   shift_start: string | null;
   shift_end: string | null;
   last_seen_at: string | null;
@@ -77,28 +89,6 @@ export interface TeamMember {
   has_pin: boolean;
 }
 
-export interface TeamInvite {
-  id: string;
-  role: Role;
-  display_name: string;
-  email: string | null;
-  shift_start: string | null;
-  shift_end: string | null;
-  expires_at: string;
-  created_at: string;
-}
-
-export interface InvitePreview {
-  shop_name: string;
-  display_name: string;
-  role: Role;
-  email_hint: string | null;
-  email_required: boolean;
-  shift_start: string | null;
-  shift_end: string | null;
-  expires_at: string;
-  status: 'valid' | 'expired' | 'used' | 'revoked';
-}
 
 export interface CustomerDetailResponse {
   customer: Customer & { cnic: string | null; notes: string | null; created_at: string };

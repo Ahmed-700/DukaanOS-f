@@ -1,5 +1,4 @@
 import { ArrowLeft, KeyRound, LogIn, Mail, MailCheck, RefreshCw, Store, UserPlus } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { PasswordChecklist, PasswordInput, passwordIsStrong } from '../components/auth/PasswordField';
@@ -8,9 +7,7 @@ import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { useAuth } from '../hooks/useAuth';
 import { api, ApiError } from '../lib/apiClient';
 import { authRedirectUrl, supabase, supabaseConfigured } from '../lib/supabaseClient';
-import { getPendingInvite } from '../lib/pendingInvite';
-import { emailSchema, personNameSchema, suggestEmail } from '../lib/validators';
-import type { InvitePreview } from '../types/api';
+import { emailSchema, personNameSchema, suggestEmail, usernameSchema } from '../lib/validators';
 
 type Tab = 'signin' | 'signup';
 type View = 'form' | 'forgot' | 'verify' | 'sent';
@@ -70,22 +67,16 @@ export default function LoginPage() {
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  // Arrived from a cashier invite: say so, and prefill the invited name.
-  const inviteToken = getPendingInvite();
-  const invite = useQuery({
-    queryKey: ['invite', inviteToken],
-    enabled: !!inviteToken,
-    retry: false,
-    queryFn: () => api<InvitePreview>(`/invites/${encodeURIComponent(inviteToken!)}`, { auth: false }),
-  });
-  useEffect(() => {
-    if (invite.data?.status === 'valid') setName((n) => n || invite.data!.display_name);
-  }, [invite.data]);
-
   if (session) return <Navigate to={from} replace />;
 
   const nameError = (v: string) => personNameSchema.safeParse(v).error?.issues[0]?.message;
   const emailError = (v: string) => emailSchema.safeParse(v).error?.issues[0]?.message;
+  /** Sign-in accepts an email (has "@") or a username (cashier accounts, optional for owners). */
+  const isUsername = (v: string) => !v.includes('@');
+  const identifierError = (v: string) => {
+    if (!v.trim()) return 'Enter your email or username';
+    return isUsername(v) ? usernameSchema.safeParse(v).error?.issues[0]?.message : emailError(v);
+  };
   const passwordError = (v: string, strict: boolean) =>
     !v ? 'Enter your password' : strict && !passwordIsStrong(v) ? 'Password does not meet all the rules below' : undefined;
 
@@ -153,10 +144,11 @@ export default function LoginPage() {
 
   // ---------------------------------------------------------------- sign in
   const signIn = async () => {
-    const errs: Errors = { email: emailError(email), password: passwordError(password, false) };
+    const errs: Errors = { email: identifierError(email), password: passwordError(password, false) };
     setTouched({ email: true, password: true });
     setErrors(errs);
     if (errs.email || errs.password) return;
+    if (isUsername(email)) return signInWithUsername(usernameSchema.parse(email));
     const cleanEmail = emailSchema.parse(email);
     setBusy(true);
     try {
@@ -181,6 +173,30 @@ export default function LoginPage() {
       throw error;
     } catch (e) {
       setErrors({ form: friendly(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Username accounts sign in through our API, which returns a normal Supabase session. */
+  const signInWithUsername = async (name: string) => {
+    setBusy(true);
+    try {
+      const s = await api<{ access_token: string; refresh_token: string }>('/auth/username-login', { body: { username: name, password }, auth: false });
+      const { error } = await supabase.auth.setSession({ access_token: s.access_token, refresh_token: s.refresh_token });
+      if (error) throw error; // AuthProvider picks up the session and redirects
+    } catch (e) {
+      const ae = e as ApiError;
+      if (ae.code === 'USERNAME_NOT_FOUND') {
+        setErrors({ email: 'No account with this username. Check the spelling, or ask your shop owner.' });
+      } else if (ae.code === 'INVALID_PASSWORD') {
+        setErrors({ password: 'Incorrect password. Try again.' });
+        setHint({ text: 'Forgot it? Your shop owner can set a new password for you from Team.', label: 'OK', onClick: () => setHint(null) });
+      } else if (ae.code === 'MEMBER_DISABLED') {
+        setErrors({ form: 'This account was turned off by the shop owner. Ask them to turn it back on.' });
+      } else {
+        setErrors({ form: friendly(e) });
+      }
     } finally {
       setBusy(false);
     }
@@ -257,42 +273,45 @@ export default function LoginPage() {
 
   // ---------------------------------------------------------------- shared fields
   const typo = touched.email && !errors.email ? suggestEmail(email) : null;
-  const emailField = (autoFocus: boolean) => (
+  const emailField = (autoFocus: boolean, allowUsername = false) => {
+    const validateField = allowUsername ? identifierError : emailError;
+    return (
     <>
-      <Field label="Email" error={touched.email ? errors.email : undefined} htmlFor="auth-email">
+      <Field label={allowUsername ? 'Email or username' : 'Email'} error={touched.email ? errors.email : undefined} htmlFor="auth-email">
         <div className="relative">
           <Mail className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-muted" />
           <Input
             id="auth-email"
             autoFocus={autoFocus}
-            type="email"
+            type={allowUsername ? 'text' : 'email'}
             inputMode="email"
-            autoComplete="email"
+            autoComplete={allowUsername ? 'username' : 'email'}
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="name@gmail.com"
+            placeholder={allowUsername ? 'name@gmail.com or ali.raza' : 'name@gmail.com'}
             className="pl-10"
             value={email}
             invalid={!!(touched.email && errors.email)}
             onChange={(e) => {
               setEmail(e.target.value);
               setHint(null);
-              if (touched.email) setErrors((x) => ({ ...x, email: emailError(e.target.value) }));
+              if (touched.email) setErrors((x) => ({ ...x, email: validateField(e.target.value) }));
             }}
             onBlur={() => {
               setTouched((t) => ({ ...t, email: true }));
-              setErrors((x) => ({ ...x, email: emailError(email) }));
+              setErrors((x) => ({ ...x, email: validateField(email) }));
             }}
           />
         </div>
       </Field>
-      {typo && (
+      {typo && !isUsername(email) && (
         <button type="button" onClick={() => setEmail(typo)} className="-mt-2 text-left text-sm text-ink-muted">
           Did you mean <span className="font-semibold text-primary underline">{typo}</span>?
         </button>
       )}
     </>
-  );
+    );
+  };
 
   const hintBox = hint && (
     <div className="flex items-center gap-3 rounded bg-primary-tint p-3 text-sm text-on-primary-tint">
@@ -354,6 +373,11 @@ export default function LoginPage() {
         <p className="mt-1 text-sm text-ink-muted">
           {forgot ? 'Enter your account email and we’ll send you a link to set a new password.' : 'Enter the email you signed up with and we’ll send a new verification link.'}
         </p>
+        {forgot && (
+          <p className="mt-2 rounded bg-muted p-3 text-sm text-ink-muted">
+            Sign in with a <b>username</b> (cashier account)? Your shop owner can set a new password for you from <b>Team</b>.
+          </p>
+        )}
         <form
           noValidate
           className="mt-5 space-y-4"
@@ -389,12 +413,6 @@ export default function LoginPage() {
             </button>
           ))}
         </div>
-        {invite.data?.status === 'valid' && (
-          <div className="mb-4 rounded-md border border-primary/30 bg-primary-tint p-3 text-sm text-on-primary-tint">
-            You’re joining <b>{invite.data.shop_name}</b> as a cashier. {isUp ? 'Create your account' : 'Sign in'} to continue
-            {invite.data.email_hint ? <> using <b>{invite.data.email_hint}</b></> : ''}.
-          </div>
-        )}
         <h1 className="font-display text-2xl">{isUp ? 'Create your account' : 'Open your counter'}</h1>
         <p className="mt-1 text-sm text-ink-muted">Your khata, stock and sales are saved to your account and sync across devices.</p>
 
@@ -427,7 +445,7 @@ export default function LoginPage() {
               />
             </Field>
           )}
-          {emailField(!isUp)}
+          {emailField(!isUp, !isUp)}
           <div>
             <Field label="Password" error={touched.password ? errors.password : undefined} htmlFor="auth-password">
               <PasswordInput

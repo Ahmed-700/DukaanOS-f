@@ -44,8 +44,9 @@ Each folder is its own repo and its own Vercel project. In each project's settin
 | `DATABASE_URL` | **Transaction pooler** string (port 6543) |
 | `ELEVATION_SECRET` | 48+ random characters |
 | `CORS_ORIGINS` | client URL, e.g. `https://dukaanos.vercel.app` (comma-separate several) |
-| `PUBLIC_APP_URL` | client URL (used in `/r/…` and `/invite/…` links) |
+| `PUBLIC_APP_URL` | client URL (used in `/r/…` customer links) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | optional, for push alerts |
+| `STAFF_EMAIL_DOMAIN` | optional (default `staff.dukaanos.app`): domain for the hidden addresses behind username-only cashier logins |
 
 **Client project** (`client/`): Vite static build. All routes fall back to `index.html`, so refreshing any page works. The service worker and HTML are never cached stale, and hashed assets are cached for a year.
 
@@ -109,10 +110,11 @@ The integration suite runs against a **throwaway local PostgreSQL**. It creates 
 - **Roles:** Owner and Cashier. One permission list (`server/src/middleware/permissions.ts`) drives the server checks. The client mirror (`client/src/lib/permissions.ts`) only hides screens.
 - **Cashiers can:** sell, add khata entries and customers, send reminders and statements, add cash expenses (and see only their own), and refund with their own PIN plus a required reason. The owner sees who refunded and why in Activity.
 - **Cashiers can't:** change prices or stock, see cost prices, approve payments, do the day close, change settings or manage the team.
-- **Invites:** Team → Invite cashier creates a one-time link (`/invite/:token`), valid 1–7 days and stored hashed. It can optionally be tied to an email. Accepting runs `app.accept_invite()`, which binds the new member to the signed-in user.
+- **Cashier accounts:** Team → Add cashier sets a name, optional title, a **username** and a **password**. There's no email and no verification: the server creates the login with a hidden, pre-confirmed address on `STAFF_EMAIL_DOMAIN` that is never shown or emailed. "Set their own password on first sign-in" is on by default. Owners can reset a cashier's password from Team.
+- **Sign-in:** one field accepts an **email or username**. Username sign-in goes through `POST /api/auth/username-login` (rate-limited per IP and username). Usernames are globally unique and case-insensitive, 3–24 characters (`a-z 0-9 . _`). Owners can add an optional username in Settings; their email stays their main, verified login.
 - **Disable / remove:** turning a member off blocks them on their next request (API check plus RLS helpers).
 - **Shifts:** labels only (no sign-in blocking). Start and End shift snapshot the expected drawer cash and the cashier's own cash movements, so the next cashier sees the handover.
-- **Migrations 006 and 007** are safe to run more than once, whether through the Supabase SQL editor or `npm run migrate`.
+- **Migrations 006, 007 and 008** are safe to run more than once, whether through the Supabase SQL editor or `npm run migrate`. Migration 008 removes the old invite-link tables.
 
 ## Not in MVP
 
