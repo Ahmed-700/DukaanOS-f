@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AtSign, CheckCircle2, Clock, Copy, KeyRound, Loader2, MoreHorizontal, Share2, ShieldCheck, Trash2, UserPlus, Users, Wand2, XCircle } from 'lucide-react';
+import { AtSign, CheckCircle2, Clock, Copy, KeyRound, Loader2, MoreHorizontal, Phone, Send, Share2, ShieldCheck, Trash2, UserPlus, Users, Wand2, XCircle } from 'lucide-react';
+import { SendLoginSheet, type SendLoginTarget } from '../components/team/SendLoginSheet';
 import { useEffect, useState } from 'react';
 import { PasswordChecklist, PasswordInput, passwordIsStrong } from '../components/auth/PasswordField';
 import { BottomSheet } from '../components/ui/BottomSheet';
@@ -9,18 +10,39 @@ import { SkeletonList } from '../components/ui/SkeletonList';
 import { useToast } from '../components/ui/Toast';
 import { useShop } from '../hooks/useShopData';
 import { api, ApiError } from '../lib/apiClient';
-import { relativeDay } from '../lib/dates';
+import { relativeDay, shortDate } from '../lib/dates';
 import { copyText, shareText } from '../lib/share';
-import { generatePassword, personNameSchema, suggestUsername, usernameSchema } from '../lib/validators';
+import { generatePassword, personNameSchema, phoneSchema, suggestUsername, usernameSchema } from '../lib/validators';
 import type { TeamMember } from '../types/api';
 
 const shiftText = (s: string | null, e: string | null) => (s && e ? `${s}–${e}` : null);
+
+const toTarget = (m: TeamMember): SendLoginTarget => ({
+  id: m.id,
+  display_name: m.display_name,
+  username: m.username,
+  phone: m.phone,
+  hasOwnPassword: !!m.password_set_by_user_at,
+});
+
+/** "Login link sent today · expires 29 Dec" / "Joined with link" / … */
+function loginStatus(m: TeamMember): string | null {
+  const l = m.setup_link;
+  if (l && !l.used_at && !l.revoked_at && Date.parse(l.expires_at) > Date.now()) {
+    return `Login link sent ${relativeDay(l.created_at).split(',')[0]!.toLowerCase()} · expires ${shortDate(l.expires_at)}`;
+  }
+  if (l?.used_at && !m.last_seen_at) return 'Set their password with the link';
+  if (l && !l.used_at && !l.revoked_at) return 'Login link expired · send a new one';
+  if (m.must_change_password) return 'Will set own password at sign-in';
+  return null;
+}
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export default function TeamPage() {
   const { shop } = useShop();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<TeamMember | null>(null);
+  const [sending, setSending] = useState<SendLoginTarget | null>(null);
   const q = useQuery({ queryKey: ['team'], queryFn: () => api<{ members: TeamMember[] }>('/team') });
 
   return (
@@ -64,11 +86,24 @@ export default function TeamPage() {
                   </p>
                   <p className="text-[11px] text-ink-muted">
                     {m.last_seen_at ? `Last active ${relativeDay(m.last_seen_at)}` : 'Hasn’t signed in yet'}
-                    {m.must_change_password && ' · will set own password at sign-in'}
+                    {loginStatus(m) && ` · ${loginStatus(m)}`}
                     {!m.has_pin && m.last_seen_at && ' · no PIN yet'}
                   </p>
                 </div>
-                <Pill tone={m.role === 'owner' ? 'primary' : 'muted'}>{m.role === 'owner' ? 'Owner' : 'Cashier'}</Pill>
+                <span className={m.role === 'cashier' ? 'hidden sm:block' : ''}>
+                  <Pill tone={m.role === 'owner' ? 'primary' : 'muted'}>{m.role === 'owner' ? 'Owner' : 'Cashier'}</Pill>
+                </span>
+                {m.role === 'cashier' && m.is_staff_account && m.status === 'active' && (
+                  <button
+                    type="button"
+                    aria-label={`Send login to ${m.display_name} on WhatsApp`}
+                    title="Send login on WhatsApp"
+                    onClick={() => setSending(toTarget(m))}
+                    className="pressable grid size-10 place-items-center rounded-full text-cash hover:bg-cash-tint dark:text-cash-accent"
+                  >
+                    <Send className="size-5" />
+                  </button>
+                )}
                 {m.role === 'cashier' && (
                   <button type="button" aria-label={`Manage ${m.display_name}`} onClick={() => setEditing(m)} className="pressable grid size-10 place-items-center rounded-full hover:bg-muted">
                     <MoreHorizontal className="size-5" />
@@ -107,8 +142,9 @@ export default function TeamPage() {
         </div>
       )}
 
-      <AddCashierSheet open={adding} onClose={() => setAdding(false)} />
-      <MemberSheet member={editing} onClose={() => setEditing(null)} />
+      <AddCashierSheet open={adding} onClose={() => setAdding(false)} onSendLink={(t) => { setAdding(false); setSending(t); }} />
+      <MemberSheet member={editing} onClose={() => setEditing(null)} onSendLogin={(t) => { setEditing(null); setSending(t); }} />
+      <SendLoginSheet open={!!sending} onClose={() => setSending(null)} member={sending} shopName={shop?.name ?? 'our shop'} />
     </div>
   );
 }
@@ -184,6 +220,17 @@ function UsernameField({ value, onChange, check, id }: { value: string; onChange
   );
 }
 
+function PhoneField({ id, value, onChange, error }: { id: string; value: string; onChange: (v: string) => void; error?: string }) {
+  return (
+    <Field label="WhatsApp number" hint="Optional" error={error} htmlFor={id}>
+      <div className="relative">
+        <Phone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" />
+        <Input id={id} mono inputMode="tel" autoComplete="off" placeholder="03XX XXXXXXX" className="pl-9" value={value} invalid={!!error} onChange={(e) => onChange(e.target.value)} />
+      </div>
+    </Field>
+  );
+}
+
 function credentialsMessage(shopName: string, name: string, username: string, password: string, mustChange: boolean) {
   return [
     `Assalam o Alaikum ${name},`,
@@ -199,7 +246,7 @@ function credentialsMessage(shopName: string, name: string, username: string, pa
 }
 
 // ======================================================================= add cashier
-function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AddCashierSheet({ open, onClose, onSendLink }: { open: boolean; onClose: () => void; onSendLink: (t: SendLoginTarget) => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const { shop } = useShop();
@@ -211,9 +258,10 @@ function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void
   const [mustChange, setMustChange] = useState(true);
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const [phoneNo, setPhoneNo] = useState('');
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<{ name: string; username: string; password: string; mustChange: boolean } | null>(null);
+  const [created, setCreated] = useState<{ id: string; name: string; username: string; password: string; mustChange: boolean; phone: string | null } | null>(null);
   const check = useUsernameCheck(username);
 
   useEffect(() => {
@@ -226,6 +274,7 @@ function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void
       setMustChange(true);
       setStart('');
       setEnd('');
+      setPhoneNo('');
       setErrors({});
       setCreated(null);
     }
@@ -242,6 +291,7 @@ function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void
       username: check.status === 'invalid' || check.status === 'taken' ? check.message : usernameSchema.safeParse(username).error?.issues[0]?.message,
       password: !password ? 'Enter a password (or tap Generate)' : !passwordIsStrong(password) ? 'Password does not meet all the rules below' : undefined,
       shift: (start && !TIME.test(start)) || (end && !TIME.test(end)) ? 'Use HH:MM' : !start !== !end ? 'Give both start and end, or leave both empty' : undefined,
+      phone: phoneNo.trim() ? phoneSchema.safeParse(phoneNo).error?.issues[0]?.message : undefined,
     };
     setErrors(e);
     if (Object.values(e).some(Boolean)) return;
@@ -249,8 +299,10 @@ function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void
     try {
       const cleanName = personNameSchema.parse(name);
       const cleanUser = usernameSchema.parse(username);
-      await api('/team/members', {
+      const cleanPhone = phoneNo.trim() ? phoneSchema.parse(phoneNo) : null;
+      const made = await api<{ id: string }>('/team/members', {
         body: {
+          phone: cleanPhone,
           display_name: cleanName,
           title: title.trim() || null,
           username: cleanUser,
@@ -260,7 +312,7 @@ function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void
           must_change_password: mustChange,
         },
       });
-      setCreated({ name: cleanName, username: cleanUser, password, mustChange });
+      setCreated({ id: made.id, name: cleanName, username: cleanUser, password, mustChange, phone: cleanPhone });
       await qc.invalidateQueries({ queryKey: ['team'] });
     } catch (err) {
       const ae = err as ApiError;
@@ -317,7 +369,15 @@ function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void
             Send these to {created.name}. They open DukaanOS, choose <b>Sign in</b>, and type the username and password.
             {created.mustChange && ' They’ll set their own password the first time.'}
           </p>
-          <p className="rounded bg-amber-tint p-3 text-xs text-on-amber-tint">Copy or share now: for security the password can’t be shown again. You can always set a new one from Team.</p>
+          <p className="rounded bg-amber-tint p-3 text-xs text-on-amber-tint">Copy or share now: for security the password can’t be shown again. You can always send a login link later from Team.</p>
+          <Button
+            block
+            variant="tint"
+            icon={<Send className="size-4" />}
+            onClick={() => onSendLink({ id: created.id, display_name: created.name, username: created.username, phone: created.phone, hasOwnPassword: false })}
+          >
+            Send a setup link instead (no password on WhatsApp)
+          </Button>
         </div>
       ) : (
         <form
@@ -365,6 +425,7 @@ function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void
             {errors.password && <p className="mt-1 text-xs font-semibold text-rose">{errors.password}</p>}
             {(password || errors.password) && <PasswordChecklist password={password} />}
           </div>
+          <PhoneField id="ac-phone" value={phoneNo} onChange={setPhoneNo} error={errors.phone} />
           <label className="flex items-start gap-3 rounded bg-muted p-3">
             <input type="checkbox" checked={mustChange} onChange={(e) => setMustChange(e.target.checked)} className="mt-0.5 size-5 accent-[var(--color-primary)]" />
             <span>
@@ -390,7 +451,7 @@ function AddCashierSheet({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 // ======================================================================= manage cashier
-function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: () => void }) {
+function MemberSheet({ member, onClose, onSendLogin }: { member: TeamMember | null; onClose: () => void; onSendLogin: (t: SendLoginTarget) => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const confirm = useConfirm();
@@ -400,6 +461,7 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
   const [username, setUsername] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
+  const [phoneNo, setPhoneNo] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -412,6 +474,7 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
       setUsername(member.username ?? '');
       setStart(member.shift_start ?? '');
       setEnd(member.shift_end ?? '');
+      setPhoneNo(member.phone ?? '');
       setError(null);
       setResetting(false);
     }
@@ -428,11 +491,14 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
     if (nameErr) return setError(nameErr);
     if (check.status === 'invalid' || check.status === 'taken') return setError(check.message ?? 'Check the username');
     if (!start !== !end) return setError('Give both shift start and end, or leave both empty');
+    const phoneErr = phoneNo.trim() ? phoneSchema.safeParse(phoneNo).error?.issues[0]?.message : undefined;
+    if (phoneErr) return setError(phoneErr);
     setBusy(true);
     try {
       await api(`/team/members/${member!.id}`, {
         method: 'PATCH',
         body: {
+          phone: phoneNo.trim() ? phoneSchema.parse(phoneNo) : null,
           display_name: personNameSchema.parse(name),
           title: title.trim() || null,
           ...(username && username !== member!.username ? { username: usernameSchema.parse(username) } : {}),
@@ -497,6 +563,7 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
               <Input id="m-title" value={title} maxLength={40} placeholder="e.g. Evening cashier" onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <UsernameField id="m-username" value={username} check={check} onChange={setUsername} />
+            <PhoneField id="m-phone" value={phoneNo} onChange={setPhoneNo} />
             <div>
               <p className="mb-1.5 text-sm font-semibold">Shift (label only)</p>
               <div className="grid grid-cols-2 gap-2">
@@ -506,6 +573,11 @@ function MemberSheet({ member, onClose }: { member: TeamMember | null; onClose: 
             </div>
             {error && <p className="rounded bg-rose-tint p-3 text-sm font-semibold text-on-rose-tint">{error}</p>}
             <div className="grid gap-2 border-t border-line pt-4">
+              {member.is_staff_account && member.status === 'active' && (
+                <Button variant="outline-cash" icon={<Send className="size-4" />} disabled={busy} onClick={() => onSendLogin(toTarget(member))}>
+                  Send login on WhatsApp
+                </Button>
+              )}
               {member.is_staff_account && (
                 <Button variant="secondary" icon={<KeyRound className="size-4" />} disabled={busy} onClick={() => setResetting(true)}>
                   Set a new password

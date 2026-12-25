@@ -19,8 +19,8 @@ export function reportError(err: unknown, context?: string) {
     const body = JSON.stringify({
       message: e.message.slice(0, 500),
       stack: (e.stack ?? '').split('\n').slice(0, 15).join('\n').slice(0, 4000),
-      // Path only: query strings and /r/<token> customer links are stripped.
-      path: location.pathname.replace(/^\/r\/[^/]+/, '/r/:token').slice(0, 200),
+      // Path only: query strings and /r/<token> and /join/<token> links are stripped.
+      path: location.pathname.replace(/^\/(r|join)\/[^/]+/, '/$1/:token').slice(0, 200),
       context: context?.slice(0, 100) ?? null,
       release: RELEASE,
     });

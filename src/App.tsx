@@ -24,6 +24,7 @@ const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 const PublicRecordPage = lazy(() => import('./pages/PublicRecordPage'));
 const TeamPage = lazy(() => import('./pages/TeamPage'));
 const SetPasswordPage = lazy(() => import('./pages/SetPasswordPage'));
+const JoinPage = lazy(() => import('./pages/JoinPage'));
 const PrivacyPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.TermsPage })));
 
@@ -38,6 +39,7 @@ const router = createBrowserRouter([
   // Public, token-scoped customer portal: no auth, no app shell.
   { path: '/r/:token', element: withSuspense(<PublicRecordPage />) },
   { path: '/login', element: withSuspense(<LoginPage />) },
+  { path: '/join/:token', element: withSuspense(<JoinPage />) },
   { path: '/privacy', element: withSuspense(<PrivacyPage />) },
   { path: '/terms', element: withSuspense(<TermsPage />) },
   { path: '/auth/callback', element: withSuspense(<AuthCallbackPage />) },

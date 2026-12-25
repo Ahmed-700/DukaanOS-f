@@ -10,10 +10,13 @@ export function LinkValidityPicker({
   value,
   onChange,
   error,
+  who = 'The customer',
 }: {
   value: number | null;
   onChange: (days: number) => void;
   error?: string | null;
+  /** Who opens the link, for the "can open it until" line. */
+  who?: string;
 }) {
   return (
     <fieldset>
@@ -48,7 +51,7 @@ export function LinkValidityPicker({
       ) : (
         value && (
           <p className="mt-1 text-xs text-ink-muted">
-            The customer can open it until{' '}
+            {who} can open it until{' '}
             {new Date(Date.now() + value * 86_400_000).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.
           </p>
         )

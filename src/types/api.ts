@@ -80,8 +80,11 @@ export interface TeamMember {
   title: string | null;
   username: string | null;
   email: string | null;
+  phone: string | null;
   is_staff_account: boolean;
   must_change_password: boolean;
+  password_set_by_user_at: string | null;
+  setup_link: { created_at: string; expires_at: string; used_at: string | null; revoked_at: string | null } | null;
   shift_start: string | null;
   shift_end: string | null;
   last_seen_at: string | null;
@@ -188,4 +191,12 @@ export interface DuplicateInfo {
   total?: Money;
   identical_items?: boolean;
   window_minutes: number;
+}
+
+export interface SetupLinkPreview {
+  status: 'valid' | 'used' | 'revoked' | 'expired' | 'disabled';
+  shop_name: string;
+  display_name: string | null;
+  username: string | null;
+  expires_at: string;
 }

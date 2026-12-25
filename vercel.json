@@ -83,7 +83,7 @@
       ]
     },
     {
-      "source": "/(r|invite)/(.*)",
+      "source": "/(r|join)/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
