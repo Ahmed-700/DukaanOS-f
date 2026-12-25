@@ -64,7 +64,7 @@ export interface DashboardResponse {
   today?: DayFigures;
   low_stock: Array<{ id: string; name: string; stock_qty: Money; low_stock_threshold: Money; unit: string }>;
   /** owner only */
-  khata?: { receivables: Money; due_customers: number; over_limit: number };
+  khata?: { receivables: Money; due_customers: number; over_limit: number; past_due?: number };
   pending_proofs: number;
   recent_activity: ActivityItem[];
   shift: ShiftStatus | null; // null when the owner has shifts switched off
@@ -170,6 +170,7 @@ export interface PublicRecordResponse {
   account_name: string | null;
   customer_name: string;
   current_balance: Money;
+  due_date?: string | null;
   entries: Array<Pick<KhataEntry, 'entry_type' | 'method' | 'amount' | 'balance_after' | 'created_at' | 'invoice_no'>>;
   proofs: Array<{ claimed_amount: Money | null; status: string; created_at: string }>;
   expires_at: string;

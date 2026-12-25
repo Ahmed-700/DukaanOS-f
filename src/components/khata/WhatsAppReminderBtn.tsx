@@ -58,7 +58,7 @@ export function WhatsAppReminderBtn({ customer, block = true }: { customer: Cust
           toast.info('Offline: sending without the record link');
         }
       }
-      const text = reminderMessage({ shop, customerName: customer.name, balance: customer.current_balance, link, linkDays: days });
+      const text = reminderMessage({ shop, customerName: customer.name, balance: customer.current_balance, link, linkDays: days, dueDate: customer.due_date });
       const outcome = await shareText(text, { phone: customer.phone, prefer: customer.phone ? 'whatsapp' : 'native', title: 'Payment reminder' });
       if (outcome === 'copied') toast.success('Reminder copied: paste it in WhatsApp');
       if (outcome === 'failed') toast.error('Could not open WhatsApp');

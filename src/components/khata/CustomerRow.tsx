@@ -2,6 +2,7 @@ import { ChevronRight, CloudUpload } from 'lucide-react';
 import { Link } from 'react-router';
 import { useShop } from '../../hooks/useShopData';
 import { formatMinor, toMinor } from '../../lib/currency';
+import { daysLate, dueLabel } from '../../lib/dueDates';
 import type { AgingBucket, Customer } from '../../types/database';
 import { Pill } from '../ui/primitives';
 
@@ -52,6 +53,7 @@ export function CustomerRow({ c }: { c: Customer }) {
           {c.phone && <span className="num min-w-0 max-w-full truncate text-xs text-ink-muted">{c.phone}</span>}
           <AgingChip aging={c.aging} days={c.aging_days} />
           {overLimit && <Pill tone="rose">Over limit</Pill>}
+          {c.due_date && bal > 0 && <Pill tone={daysLate(c.due_date) > 0 ? 'rose' : 'muted'}>{dueLabel(c.due_date)}</Pill>}
         </div>
       </div>
       <div className="shrink-0 text-right">

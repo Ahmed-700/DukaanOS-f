@@ -24,7 +24,7 @@ import { uuid } from '../lib/validators';
 import type { Customer } from '../types/database';
 
 export default function PosSalePage() {
-  const { shop, can } = useShop();
+  const { shop, can, role, member } = useShop();
   const qc = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
@@ -143,6 +143,11 @@ export default function PosSalePage() {
       setReceipt({
         client_tx_id,
         shopName: shop?.name ?? 'DukaanOS',
+        createdAt: new Date().toISOString(),
+        discount: cart.discountMinor > 0 ? fromMinor(cart.discountMinor) : null,
+        customerId: customer?.id ?? null,
+        customerDue: customer?.due_date ?? null,
+        servedBy: role === 'cashier' ? (member?.display_name ?? null) : null,
         items: cart.lines.map((l) => ({ name: l.name, qty: fromMinor(l.qtyMinor), line_total: fromMinor(lineTotalMinor(l.qtyMinor, l.unitMinor)) })),
         total: fromMinor(total),
         paid: { cash: fromMinor(cash), bank: fromMinor(bank), credit: fromMinor(credit) },

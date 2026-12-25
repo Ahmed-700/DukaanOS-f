@@ -1,4 +1,10 @@
-import { CheckCircle2, CloudUpload, Copy, Plus, Send } from 'lucide-react';
+import { CalendarClock, CheckCircle2, CloudUpload, Copy, Plus, Printer, Send } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
+import { setCustomerDueLocal } from '../../hooks/useShopData';
+import { api, ApiError } from '../../lib/apiClient';
+import { DUE_PRESETS, formatDue } from '../../lib/dueDates';
+import { usePrintReceipt } from '../print/usePrintReceipt';
 import { useEffect, useState } from 'react';
 import { syncStore } from '../../db/syncEngine';
 import { formatMinor, formatQty, toMinor } from '../../lib/currency';
@@ -11,23 +17,32 @@ import { useToast } from '../ui/Toast';
 export interface ReceiptData {
   client_tx_id: string;
   shopName: string;
+  createdAt: string;
   items: Array<{ name: string; qty: string; line_total: string }>;
+  discount?: string | null;
   total: string;
   paid: { cash: string; bank: string; credit: string };
   customerName: string | null;
   customerPhone: string | null;
+  customerId?: string | null;
+  customerDue?: string | null;
   balanceAfter: string | null;
+  servedBy?: string | null;
 }
 
 /** Shown instantly after checkout (optimistic). Upgrades to "Bill #N" once the sale syncs. */
 export function ReceiptSuccessSheet({ receipt, onNewSale }: { receipt: ReceiptData | null; onNewSale: () => void }) {
   const toast = useToast();
+  const qc = useQueryClient();
+  const { print, printing } = usePrintReceipt();
   const [invoiceNo, setInvoiceNo] = useState<number | null>(null);
   const [phone, setPhone] = useState('');
+  const [due, setDue] = useState<string | null>(null);
 
   useEffect(() => {
     setInvoiceNo(null);
     setPhone(receipt?.customerPhone ?? '');
+    setDue(receipt?.customerDue ?? null);
     if (!receipt) return;
     const early = syncStore.resultFor(receipt.client_tx_id);
     if (early?.invoice?.invoice_no) setInvoiceNo(early.invoice.invoice_no);
@@ -78,6 +93,67 @@ export function ReceiptSuccessSheet({ receipt, onNewSale }: { receipt: ReceiptDa
         {toMinor(receipt.paid.cash) > 0 && <span className="rounded-full bg-cash-tint px-2.5 py-1 text-on-cash-tint">Cash {formatMinor(toMinor(receipt.paid.cash))}</span>}
         {toMinor(receipt.paid.bank) > 0 && <span className="rounded-full bg-primary-tint px-2.5 py-1 text-on-primary-tint">Bank {formatMinor(toMinor(receipt.paid.bank))}</span>}
         {toMinor(receipt.paid.credit) > 0 && <span className="rounded-full bg-rose-tint px-2.5 py-1 text-on-rose-tint">Khata {formatMinor(toMinor(receipt.paid.credit))}</span>}
+      </div>
+
+      {receipt.customerId && toMinor(receipt.paid.credit) > 0 && (
+        <div className="mb-4 rounded-md bg-muted p-3">
+          <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold">
+            <CalendarClock className="size-4 text-ink-muted" />
+            {due ? <>Pay by {formatDue(due)}</> : 'When will they pay?'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {DUE_PRESETS.map((p) => {
+              const d = p.date();
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  className={`pressable h-9 rounded-full border px-3 text-sm font-semibold ${due === d ? 'border-primary bg-primary-tint text-on-primary-tint' : 'border-line bg-card'}`}
+                  onClick={async () => {
+                    try {
+                      await api(`/customers/${receipt.customerId}`, { method: 'PATCH', body: { due_date: d } });
+                      await setCustomerDueLocal(qc, receipt.customerId!, d);
+                      setDue(d);
+                    } catch (e) {
+                      const ae = e as ApiError;
+                      // The sale may still be syncing (new customer) or the phone is offline.
+                      toast.error(ae.isNetwork || ae.status === 404 ? 'Set the date from the customer’s khata once this bill has synced.' : ae.message);
+                    }
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="mb-4 grid grid-cols-[1fr_auto] gap-2">
+        <Button
+          variant="secondary"
+          icon={<Printer className="size-4" />}
+          loading={printing}
+          onClick={() =>
+            void print({
+              shopName: receipt.shopName,
+              invoiceNo,
+              createdAt: receipt.createdAt,
+              items: receipt.items,
+              discount: receipt.discount,
+              total: receipt.total,
+              paid: receipt.paid,
+              customerName: receipt.customerName,
+              balanceAfter: receipt.balanceAfter,
+              servedBy: receipt.servedBy,
+            })
+          }
+        >
+          Print receipt
+        </Button>
+        <Link to="/more/settings#printer" className="pressable grid place-items-center rounded px-3 text-xs font-semibold text-ink-muted underline">
+          Printer setup
+        </Link>
       </div>
 
       <p className="mb-1.5 text-sm font-semibold">WhatsApp receipt</p>

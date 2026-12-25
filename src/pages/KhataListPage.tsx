@@ -7,9 +7,10 @@ import { FilterPills } from '../components/ui/FilterPills';
 import { Button, Card, EmptyState, Input, PageHeader } from '../components/ui/primitives';
 import { SkeletonList } from '../components/ui/SkeletonList';
 import { useCustomers, useShop, type CustomerFilter } from '../hooks/useShopData';
+import { daysLate } from '../lib/dueDates';
 import { formatMinor, toMinor } from '../lib/currency';
 
-const FILTERS: CustomerFilter[] = ['all', 'due', 'overdue', 'advance', 'over_limit'];
+const FILTERS: CustomerFilter[] = ['all', 'due', 'past_due', 'overdue', 'advance', 'over_limit'];
 
 export default function KhataListPage() {
   const [params, setParams] = useSearchParams();
@@ -27,6 +28,7 @@ export default function KhataListPage() {
       due: rows.filter((c) => toMinor(c.current_balance) > 0).length,
       overdue: rows.filter((c) => toMinor(c.current_balance) > 0 && (c.aging_days ?? 0) >= 7).length,
       over_limit: rows.filter((c) => toMinor(c.credit_limit) > 0 && toMinor(c.current_balance) > toMinor(c.credit_limit)).length,
+      past_due: rows.filter((c) => toMinor(c.current_balance) > 0 && !!c.due_date && daysLate(c.due_date) > 0).length,
       receivable: rows.reduce((a, c) => a + Math.max(0, toMinor(c.current_balance)), 0),
     };
   }, [all.data]);
@@ -58,6 +60,7 @@ export default function KhataListPage() {
           options={[
             { value: 'all', label: 'All' },
             { value: 'due', label: 'Due', count: counts.due },
+            ...(counts.past_due ? [{ value: 'past_due' as const, label: 'Date passed', count: counts.past_due }] : []),
             { value: 'overdue', label: 'Overdue', count: counts.overdue },
             ...(features.creditLimits ? [{ value: 'over_limit' as const, label: 'Over limit', count: counts.over_limit }] : []),
             { value: 'advance', label: 'Advance' },

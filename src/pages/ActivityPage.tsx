@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ReceiptText, RotateCcw, Search } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { RefundModal } from '../components/pos/RefundModal';
+import { BillSheet } from '../components/pos/BillSheet';
 import { FilterPills } from '../components/ui/FilterPills';
 import { Button, Card, EmptyState, Input, PageHeader } from '../components/ui/primitives';
 import { SkeletonList } from '../components/ui/SkeletonList';
@@ -18,6 +19,7 @@ export default function ActivityPage() {
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q.trim());
   const [refundId, setRefundId] = useState<string | null>(null);
+  const [billId, setBillId] = useState<string | null>(null);
   const { can } = useShop();
   const seeAll = can('activity.all');
   const [member, setMember] = useState('all');
@@ -91,6 +93,7 @@ export default function ActivityPage() {
               <ActivityRow
                 key={`${a.kind}-${a.id}`}
                 a={a}
+                onOpen={a.kind === 'sale' ? () => setBillId(a.id) : undefined}
                 trailing={
                   a.kind === 'sale' && a.status !== 'refunded' ? (
                     <Button size="sm" variant="ghost" aria-label={`Refund ${a.title}`} onClick={() => setRefundId(a.id)}>
@@ -109,6 +112,7 @@ export default function ActivityPage() {
         </Card>
       )}
       <RefundModal invoiceId={refundId} onClose={() => setRefundId(null)} />
+      <BillSheet invoiceId={billId} onClose={() => setBillId(null)} />
     </div>
   );
 }

@@ -6,7 +6,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "types": ["vite/client", "vite-plugin-pwa/react", "vite-plugin-pwa/info"],
+    "types": ["vite/client", "vite-plugin-pwa/react", "vite-plugin-pwa/info", "web-bluetooth"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,

@@ -44,6 +44,8 @@ export interface Customer {
   last_credit_at: string | null;
   aging_days: number | null;
   aging: AgingBucket | null;
+  /** "Pay by" date (YYYY-MM-DD); cleared by the server once the balance is settled. */
+  due_date?: string | null;
   /** client-only: created offline, not yet synced */
   pending?: boolean;
 }

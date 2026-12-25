@@ -28,7 +28,7 @@ export default function StockPage() {
   const [showCost, setShowCost] = useState(false);
   const base = useProducts(false);
   const withCost = useProducts(true);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(() => params.get('q') ?? '');
   const dq = useDeferredValue(q);
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<Product | 'new' | null>(params.get('new') ? 'new' : null);

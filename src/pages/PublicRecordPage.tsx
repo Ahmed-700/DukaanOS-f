@@ -10,6 +10,7 @@ import { SkeletonBlock } from '../components/ui/SkeletonList';
 import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { api, ApiError } from '../lib/apiClient';
 import { formatMinor, formatMoney, setCurrency, toMinor } from '../lib/currency';
+import { formatDue } from '../lib/dueDates';
 import { fullDate, relativeDay, shortDate } from '../lib/dates';
 import type { CompressedImage } from '../lib/imageCompressor';
 import { copyText } from '../lib/share';
@@ -140,6 +141,7 @@ function RecordBody({ data, onPay, canPay }: { data: PublicRecordResponse; onPay
         <div className={`mt-4 rounded-md p-4 ${bal > 0 ? 'bg-rose-tint text-on-rose-tint' : 'bg-cash-tint text-on-cash-tint'}`}>
           <p className="text-sm font-semibold">{bal > 0 ? 'Balance due' : bal < 0 ? 'Advance with shop' : 'All settled'}</p>
           <p className="num text-4xl font-bold tracking-[-0.5px]">{formatMinor(Math.abs(bal))}</p>
+          {bal > 0 && data.due_date && <p className="mt-1 text-sm font-semibold">Please pay by {formatDue(data.due_date)}</p>}
         </div>
 
         <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">

@@ -3,7 +3,9 @@ import { Banknote, Landmark } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { enqueue } from '../../db/syncEngine';
 import { useLedgerGuards } from '../../hooks/useLedgerGuards';
-import { adjustCustomerBalance, useShop } from '../../hooks/useShopData';
+import { adjustCustomerBalance, setCustomerDueLocal, useShop } from '../../hooks/useShopData';
+import { DueDatePicker } from './DueDatePicker';
+import { daysLate } from '../../lib/dueDates';
 import { formatMinor, fromMinor, toMinor } from '../../lib/currency';
 import { uuid } from '../../lib/validators';
 import type { CustomerDetailResponse } from '../../types/api';
@@ -31,6 +33,7 @@ export function KhataEntryModal({
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<'cash' | 'bank'>('cash');
   const [note, setNote] = useState('');
+  const [dueDate, setDueDate] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -38,6 +41,8 @@ export function KhataEntryModal({
     if (open) {
       setAmount('');
       setNote('');
+      // Keep an upcoming date; a date that already passed must be chosen again.
+      setDueDate(customer.due_date && daysLate(customer.due_date) <= 0 ? customer.due_date : null);
       setError(null);
       setMethod('cash');
     }
@@ -72,12 +77,14 @@ export function KhataEntryModal({
           note: note.trim() || null,
           credit_override_token: g.overrideToken,
           confirm_duplicate: g.confirmDuplicate,
+          ...(kind === 'credit' && dueDate && dueDate !== customer.due_date ? { due_date: dueDate } : {}),
         },
         `${kind === 'credit' ? 'You gave' : 'You got'} ${formatMinor(minor)} · ${customer.name}`,
       );
       // Optimistic: list balance + ledger detail.
       const delta = kind === 'credit' ? minor : -minor;
       await adjustCustomerBalance(qc, customer.id, delta);
+      if (kind === 'credit' && dueDate && dueDate !== customer.due_date) await setCustomerDueLocal(qc, customer.id, dueDate);
       qc.setQueryData<CustomerDetailResponse>(['customer', customer.id], (d) =>
         d
           ? {
@@ -156,6 +163,8 @@ export function KhataEntryModal({
             Credit limit {formatMinor(limit)} · current {formatMinor(balance)}
           </p>
         )}
+
+        {isCredit && <DueDatePicker value={dueDate} onChange={setDueDate} />}
 
         <Field label="Note" hint="Optional" htmlFor="k-note">
           <Input id="k-note" maxLength={200} placeholder={isCredit ? 'e.g. Atta 10kg + Oil 2L' : 'e.g. Part payment'} value={note} onChange={(e) => setNote(e.target.value)} />

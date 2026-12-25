@@ -12,6 +12,7 @@ import { playAlertChime, unlockAudio } from '../hooks/useAlertSound';
 import { useAuth } from '../hooks/useAuth';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { useMe, useShop } from '../hooks/useShopData';
+import { PrinterCard } from '../components/print/PrinterCard';
 import { getDisplayPrefs, setDisplayPrefs, type TextSize } from '../lib/displayPrefs';
 import { api, ApiError } from '../lib/apiClient';
 import { reminderMessage } from '../lib/whatsapp';
@@ -21,6 +22,11 @@ import type { Shop } from '../types/database';
 
 export default function SettingsPage() {
   const { data: me } = useMe();
+  // Links like /more/settings#printer jump straight to that card.
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 150);
+  }, []);
   const shop = me?.shop;
   const isOwner = me?.membership?.role === 'owner';
   const perms = me?.membership?.permissions ?? [];
@@ -37,6 +43,7 @@ export default function SettingsPage() {
       {(isOwner || shop.features?.pin !== false) && <PinSection hasPin={!!me?.membership?.has_pin} />}
       <NotificationsSection isOwner={isOwner} />
       <DisplaySection />
+      <PrinterCard />
       <DataSection isOwner={isOwner} />
       <p className="pb-4 text-center text-xs text-ink-muted">
         DukaanOS · signed in as {me?.user.email ?? (me?.user.username ? `@${me.user.username}` : me?.user.phone)} ·{' '}

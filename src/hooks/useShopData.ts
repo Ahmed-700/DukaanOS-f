@@ -2,6 +2,7 @@ import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-quer
 import { getAll, kvGet, kvSet, putOne, replaceAll } from '../db/indexedDb';
 import { api, ApiError } from '../lib/apiClient';
 import { fromMinor, setCurrency, toMinor } from '../lib/currency';
+import { daysLate } from '../lib/dueDates';
 import type { CustomerDetailResponse, DashboardResponse, MeResponse } from '../types/api';
 import type { Permission } from '../lib/permissions';
 import type { Customer, Product } from '../types/database';
@@ -79,7 +80,7 @@ export function useProducts(includeCost = false) {
   });
 }
 
-export type CustomerFilter = 'all' | 'due' | 'overdue' | 'advance' | 'over_limit';
+export type CustomerFilter = 'all' | 'due' | 'overdue' | 'advance' | 'over_limit' | 'past_due';
 
 function filterLocal(rows: Customer[], filter: CustomerFilter, q: string) {
   const needle = q.trim().toLowerCase();
@@ -91,6 +92,7 @@ function filterLocal(rows: Customer[], filter: CustomerFilter, q: string) {
       if (filter === 'advance') return bal < 0;
       if (filter === 'overdue') return bal > 0 && (c.aging_days ?? 0) >= 7;
       if (filter === 'over_limit') return toMinor(c.credit_limit) > 0 && bal > toMinor(c.credit_limit);
+      if (filter === 'past_due') return bal > 0 && !!c.due_date && daysLate(c.due_date) > 0;
       return true;
     })
     .sort((a, b) => toMinor(b.current_balance) - toMinor(a.current_balance) || a.name.localeCompare(b.name));
@@ -171,6 +173,15 @@ export async function adjustCustomerBalance(qc: QueryClient, customerId: string,
   qc.setQueriesData<Customer[]>({ queryKey: ['customers'] }, (rows) => rows?.map(bump));
   const local = (await getAll('customers')).find((c) => c.id === customerId);
   if (local) await putOne('customers', bump(local));
+}
+
+/** Optimistic "pay by" change in every cached copy of this customer. */
+export async function setCustomerDueLocal(qc: QueryClient, customerId: string, due: string | null) {
+  const set = (c: Customer) => (c.id === customerId ? { ...c, due_date: due } : c);
+  qc.setQueriesData<Customer[]>({ queryKey: ['customers'] }, (rows) => rows?.map(set));
+  qc.setQueryData<CustomerDetailResponse>(['customer', customerId], (d) => (d ? { ...d, customer: { ...d.customer, due_date: due } } : d));
+  const local = (await getAll('customers')).find((c) => c.id === customerId);
+  if (local) await putOne('customers', set(local));
 }
 
 export function useInvalidateShopData() {

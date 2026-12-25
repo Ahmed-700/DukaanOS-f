@@ -19,11 +19,16 @@ export function reminderMessage(args: {
   balance: string;
   link?: string | null;
   linkDays?: number | null;
+  /** YYYY-MM-DD the customer promised to pay by. */
+  dueDate?: string | null;
 }) {
+  const due = args.dueDate ? new Date(`${args.dueDate}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : null;
+  const passed = args.dueDate ? Date.parse(`${args.dueDate}T23:59:59`) < Date.now() : false;
   const lines = [
     `Assalam o Alaikum ${args.customerName},`,
     '',
     `Your khata balance at *${args.shop.name}* is *${plainMoney(args.balance)}*.`,
+    ...(due ? [passed ? `It was due on *${due}*. Please pay at your earliest.` : `Please pay by *${due}*.`] : []),
     '',
     bankBlock(args.shop),
   ];

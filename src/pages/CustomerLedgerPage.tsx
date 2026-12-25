@@ -1,7 +1,9 @@
-import { ArrowLeft, CloudUpload, FileText, ImagePlus, Pencil, Phone, RotateCcw } from 'lucide-react';
+import { ArrowLeft, CalendarClock, CloudUpload, FileText, ImagePlus, Pencil, Phone, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { CustomerFormSheet } from '../components/khata/CustomerFormSheet';
+import { DueDateSheet } from '../components/khata/DueDateSheet';
+import { daysLate, formatDue } from '../lib/dueDates';
 import { AgingChip, CreditMeter } from '../components/khata/CustomerRow';
 import { KhataEntryModal } from '../components/khata/KhataEntryModal';
 import { StatementShareSheet } from '../components/khata/StatementShareSheet';
@@ -36,6 +38,7 @@ export default function CustomerLedgerPage() {
   const [statementOpen, setStatementOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [proofOpen, setProofOpen] = useState(false);
+  const [dueOpen, setDueOpen] = useState(false);
   const [refundId, setRefundId] = useState<string | null>(null);
 
   // Offline-created customers aren't on the server yet: fall back to the local copy.
@@ -105,6 +108,32 @@ export default function CustomerLedgerPage() {
             <CreditMeter balance={customer.current_balance} limit={customer.credit_limit} />
             <p className="num text-xs text-ink-muted">Credit limit {formatMoney(customer.credit_limit)}</p>
           </div>
+        )}
+        {bal > 0 && (
+          <button
+            type="button"
+            disabled={!!notSynced}
+            onClick={() => setDueOpen(true)}
+            className={`pressable mt-3 flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm ${
+              customer.due_date && daysLate(customer.due_date) > 0 ? 'bg-rose-tint text-on-rose-tint' : 'bg-muted'
+            }`}
+          >
+            <CalendarClock className="size-4 shrink-0" />
+            <span className="flex-1">
+              {!customer.due_date ? (
+                'Set a pay-by date'
+              ) : daysLate(customer.due_date) > 0 ? (
+                <>
+                  <b>Pay-by date passed</b> ({formatDue(customer.due_date)}, {daysLate(customer.due_date)} day{daysLate(customer.due_date) === 1 ? '' : 's'} ago). Send a reminder below.
+                </>
+              ) : (
+                <>
+                  Will pay by <b>{formatDue(customer.due_date)}</b>
+                </>
+              )}
+            </span>
+            <Pencil className="size-3.5 shrink-0 opacity-70" />
+          </button>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" icon={<Pencil className="size-3.5" />} onClick={() => setEditOpen(true)} disabled={!!notSynced}>
@@ -219,6 +248,7 @@ export default function CustomerLedgerPage() {
           ))}
       </div>
 
+      <DueDateSheet customer={customer} open={dueOpen} onClose={() => setDueOpen(false)} />
       {entry && <KhataEntryModal open onClose={() => setEntry(null)} customer={customer} kind={entry} />}
       <StatementShareSheet open={statementOpen} onClose={() => setStatementOpen(false)} customer={customer} />
       <CustomerFormSheet open={editOpen} onClose={() => setEditOpen(false)} customer={customer} />

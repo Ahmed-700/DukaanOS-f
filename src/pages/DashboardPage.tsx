@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, BellRing, BookOpen, CircleCheckBig, CloudOff, KeyRound, Package, ReceiptText, ShoppingCart, TriangleAlert, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BellRing, BookOpen, CalendarClock, CircleCheckBig, CloudOff, KeyRound, Package, ReceiptText, ShoppingCart, TriangleAlert, Wallet } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ShiftCard, ShiftsTodayCard } from '../components/shift/ShiftCard';
 import { Button, Card, Pill } from '../components/ui/primitives';
@@ -133,10 +133,19 @@ export default function DashboardPage() {
               onAction={() => navigate(`/stock?restock=${p.id}`)}
             />
           ))}
+          {(khata.past_due ?? 0) > 0 && (
+            <AlertRow
+              tone="amber"
+              icon={<CalendarClock className="size-5" />}
+              text={`${khata.past_due} customer${khata.past_due === 1 ? '' : 's'} missed their pay-by date`}
+              action="Remind"
+              onAction={() => navigate('/khata?filter=past_due')}
+            />
+          )}
           {features.creditLimits && khata.over_limit > 0 && (
             <AlertRow tone="rose" icon={<TriangleAlert className="size-5" />} text={`${khata.over_limit} customer(s) over credit limit`} action="View" onAction={() => navigate('/khata?filter=over_limit')} />
           )}
-          {!data.low_stock.length && !pending && !conflicts.length && !data.pending_proofs && shop?.bank_name && (!features.creditLimits || khata.over_limit === 0) && (
+          {!data.low_stock.length && !pending && !conflicts.length && !data.pending_proofs && shop?.bank_name && (!features.creditLimits || khata.over_limit === 0) && !khata.past_due && (
             <p className="rounded-md border border-dashed border-line p-4 text-center text-sm text-ink-muted">All good. Nothing needs attention</p>
           )}
         </section>
@@ -206,7 +215,7 @@ function AlertRow({
   );
 }
 
-export function ActivityRow({ a, trailing }: { a: ActivityItem; trailing?: React.ReactNode }) {
+export function ActivityRow({ a, trailing, onOpen }: { a: ActivityItem; trailing?: React.ReactNode; onOpen?: () => void }) {
   const isIn = a.kind === 'sale' || a.kind === 'payment';
   const isCredit = a.kind === 'credit' || (a.kind === 'sale' && a.method === 'credit');
   const isOut = a.kind === 'expense' || a.kind === 'refund' || a.kind === 'purchase' || a.kind === 'supplier_payment';
@@ -236,7 +245,11 @@ export function ActivityRow({ a, trailing }: { a: ActivityItem; trailing?: React
   );
   return (
     <li className="flex items-center gap-2">
-      {a.customer_id ? (
+      {onOpen ? (
+        <button type="button" onClick={onOpen} className="pressable flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left">
+          {body}
+        </button>
+      ) : a.customer_id ? (
         <Link to={`/khata/${a.customer_id}`} className="pressable flex min-w-0 flex-1 items-center gap-3 py-2.5">
           {body}
         </Link>
