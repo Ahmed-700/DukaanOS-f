@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, PackagePlus, Truck, UserPlus } from 'lucide-react';
+import { ChevronRight, PackagePlus, Send, Truck, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { FilterPills } from '../components/ui/FilterPills';
@@ -44,6 +44,11 @@ export default function SuppliersPage() {
             <Button variant="secondary" icon={<UserPlus className="size-4" />} aria-label={t('Add supplier')} onClick={() => setAdding(true)}>
               <span className="hidden sm:inline">{t('Add supplier')}</span>
             </Button>
+            <Link to="/more/reorder">
+              <Button variant="secondary" icon={<Send className="size-4" />} aria-label={t('Order stock')}>
+                <span className="hidden sm:inline">{t('Order stock')}</span>
+              </Button>
+            </Link>
             <Link to="/more/purchases/new">
               <Button icon={<PackagePlus className="size-5" />}>
                 <span className="hidden sm:inline">{t('New purchase')}</span>

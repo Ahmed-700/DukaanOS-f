@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight, Banknote, PackagePlus, Pencil, Phone, Scale, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Banknote, PackagePlus, Pencil, Phone, Scale, Send, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useElevation } from '../components/auth/PinLockModal';
 import { PurchaseDetailSheet, SupplierFormSheet } from '../components/suppliers/SupplierParts';
+import { OpenOrders } from '../components/suppliers/OpenOrders';
 import { BottomSheet } from '../components/ui/BottomSheet';
 import { useConfirm } from '../components/ui/ConfirmDialog';
 import { NumericKeypadInput } from '../components/ui/NumericKeypadInput';
@@ -81,6 +82,11 @@ export default function SupplierLedgerPage() {
           </Button>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
+          <Link to={`/more/reorder?supplier=${s.id}`}>
+            <Button size="sm" variant="secondary" icon={<Send className="size-4" />}>
+              {t('Send order')}
+            </Button>
+          </Link>
           <Button size="sm" variant="ghost" icon={<Scale className="size-4" />} onClick={() => setAdjusting(true)}>
             {t('Correct balance')}
           </Button>
@@ -94,6 +100,8 @@ export default function SupplierLedgerPage() {
           )}
         </div>
       </Card>
+
+      <OpenOrders supplierId={s.id} />
 
       {!entries.length ? (
         <Card>

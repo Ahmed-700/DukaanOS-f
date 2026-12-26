@@ -15,7 +15,9 @@ import { api, ApiError } from '../lib/apiClient';
 import { formatMinor, formatMoney, formatQty, fromMinor, lineTotalMinor, toMinor } from '../lib/currency';
 import { formatBytes, type CompressedImage } from '../lib/imageCompressor';
 import { uuid } from '../lib/validators';
-import type { Supplier } from '../types/api';
+import type { Supplier, SupplierOrder } from '../types/api';
+import { relativeDay } from '../lib/dates';
+import { useOpenOrders } from '../components/suppliers/OpenOrders';
 import type { Product } from '../types/database';
 import { SupplierFormSheet, useSuppliers } from '../components/suppliers/SupplierParts';
 import { t } from '../i18n';
@@ -88,6 +90,30 @@ export default function NewPurchasePage() {
     setQ('');
   }, []);
 
+  // Arriving from "Received" (or the hint below): fill in what was ordered. Costs start at the
+  // last known price; everything stays editable because deliveries often differ.
+  const [orderId, setOrderId] = useState(params.get('order'));
+  const openForSupplier = useOpenOrders(supplierId || null, !!supplierId && !orderId);
+  const order = useQuery({ queryKey: ['supplier-order', orderId], enabled: unlocked && !!orderId, queryFn: () => api<SupplierOrder>(`/reorder/orders/${orderId}`) });
+  const filled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!order.data || !products.data || filled.current === order.data.id) return;
+    filled.current = order.data.id;
+    if (order.data.status !== 'sent') {
+      setOrderId(null);
+      toast.info(t('This order is already closed'));
+      return;
+    }
+    const byId = new Map(products.data.map((p) => [p.id, p]));
+    setSupplierId(order.data.supplier_id);
+    setLines(
+      order.data.items.flatMap((i) => {
+        const p = byId.get(i.product_id);
+        return p ? [{ key: uuid(), product_id: p.id, name: p.name, unit: p.unit, qty: String(Number(i.qty)), unit_cost: p.cost_price != null ? String(Number(p.cost_price)) : '' }] : [];
+      }),
+    );
+  }, [order.data, products.data, toast]);
+
   const matches = useMemo(() => {
     const n = q.trim().toLowerCase();
     if (!n) return [];
@@ -138,6 +164,7 @@ export default function NewPurchasePage() {
       const body = {
         client_tx_id: txId.current,
         supplier_id: supplier?.id ?? null,
+        ...(orderId && order.data?.supplier_id === supplier?.id ? { order_id: orderId } : {}),
         bill_number: billNo.trim() || null,
         note: note.trim() || null,
         paid_cash: fromMinor(cashMinor),
@@ -161,7 +188,7 @@ export default function NewPurchasePage() {
         await api('/bills', { form }).catch(() => toast.error(t('Purchase saved, but the bill photo did not upload. Try again from the purchase.')));
       }
       await Promise.all(
-        [['products'], ['purchase-products'], ['suppliers'], ['purchases'], ['dashboard'], ['closing'], ['activity']].map((k) => qc.invalidateQueries({ queryKey: k })),
+        [['products'], ['purchase-products'], ['suppliers'], ['purchases'], ['dashboard'], ['closing'], ['activity'], ['reorder'], ['supplier-orders'], ['supplier-order']].map((k) => qc.invalidateQueries({ queryKey: k })),
       );
       if (supplier) await qc.invalidateQueries({ queryKey: ['supplier', supplier.id] });
       toast.success(t('Purchase of {a} recorded', { a: formatMinor(totalMinor) }));
@@ -193,6 +220,19 @@ export default function NewPurchasePage() {
     <div className="mx-auto max-w-2xl space-y-4 pb-24 md:pb-6">
       <PageHeader title={t('New purchase')} subtitle={t('Stock in from a supplier')} />
       {!online && <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">{t('You’re offline. Purchases need the internet, so this can’t be saved yet.')}</p>}
+
+      {orderId && order.data?.status === 'sent' && (
+        <p className="rounded bg-cash-tint p-3 text-sm text-on-cash-tint">{t('Filled in from your order. Check quantities and costs against the bill.')}</p>
+      )}
+      {orderId && order.isError && <p className="rounded bg-amber-tint p-3 text-sm text-on-amber-tint">{t('Could not load the order. You can still add the items yourself.')}</p>}
+      {!orderId && !lines.length && !!openForSupplier.data?.length && (
+        <div className="flex items-center justify-between gap-3 rounded bg-primary-tint p-3 text-sm text-on-primary-tint">
+          <p>{t('You ordered from them: {when}', { when: relativeDay(openForSupplier.data[0]!.sent_at) })}</p>
+          <Button size="sm" onClick={() => setOrderId(openForSupplier.data![0]!.id)}>
+            {t('Fill in order')}
+          </Button>
+        </div>
+      )}
 
       <Card>
         <Field label={t('Supplier')} hint={t('Needed for credit')} htmlFor="pu-supplier">

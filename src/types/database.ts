@@ -32,6 +32,10 @@ export interface Product {
   is_low?: boolean;
   /** Public photo address (optional). */
   image_url?: string | null;
+  /** Owner only: who usually supplies it, usual order size, and when an open order was sent. */
+  preferred_supplier_id?: string | null;
+  reorder_qty?: Money | null;
+  ordered_at?: string | null;
   updated_at: string;
 }
 

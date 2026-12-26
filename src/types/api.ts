@@ -62,7 +62,9 @@ export interface DashboardResponse {
   role: Role;
   /** owner only */
   today?: DayFigures;
-  low_stock: Array<{ id: string; name: string; stock_qty: Money; low_stock_threshold: Money; unit: string }>;
+  low_stock: Array<{ id: string; name: string; stock_qty: Money; low_stock_threshold: Money; unit: string; ordered_at?: string | null }>;
+  /** Owner: supplier orders not received after a few days. */
+  late_orders?: Array<{ id: string; supplier_id: string; supplier_name: string; sent_at: string }>;
   /** owner only */
   khata?: { receivables: Money; due_customers: number; over_limit: number; past_due?: number };
   pending_proofs: number;
@@ -246,4 +248,32 @@ export interface PurchaseDetail {
   purchase: PurchaseRow;
   items: Array<{ id: string; product_id: string; name: string; qty: Money; unit_cost: Money; line_total: Money; unit: string }>;
   bills: Array<{ id: string; size_bytes: number; created_at: string }>;
+}
+
+// ------------------------------------------------------------------ ordering from suppliers
+export interface ReorderItem {
+  id: string;
+  name: string;
+  unit: string;
+  stock_qty: Money;
+  low_stock_threshold: Money;
+  reorder_qty: Money | null;
+  preferred_supplier_id: string | null;
+  is_low: boolean;
+  /** Sold in the last two weeks. */
+  sold: Money;
+  suggested_qty: Money;
+  /** Set while an order for it is still open. */
+  ordered_at: string | null;
+}
+
+export interface SupplierOrder {
+  id: string;
+  supplier_id: string;
+  supplier_name: string;
+  supplier_phone: string | null;
+  status: 'sent' | 'received' | 'cancelled';
+  sent_at: string;
+  is_late: boolean;
+  items: Array<{ product_id: string; name: string; unit: string; qty: Money }>;
 }

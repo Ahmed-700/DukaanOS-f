@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, BellRing, BookOpen, CalendarClock, CircleCheckBig, CloudOff, KeyRound, Package, ReceiptText, ShoppingCart, TriangleAlert, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, BellRing, BookOpen, CalendarClock, CircleCheckBig, CloudOff, KeyRound, Package, ReceiptText, ShoppingCart, TriangleAlert, Truck, Wallet } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ShiftCard, ShiftsTodayCard } from '../components/shift/ShiftCard';
 import { Button, Card, Pill } from '../components/ui/primitives';
@@ -8,7 +8,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useDashboard, useShop } from '../hooks/useShopData';
 import { useSyncStatus } from '../hooks/useSyncStatus';
 import { formatMinor, formatMoney, formatQty, toMinor } from '../lib/currency';
-import { timeOf } from '../lib/dates';
+import { relativeDay, timeOf } from '../lib/dates';
 import type { DashboardResponse } from '../types/api';
 import type { ActivityItem } from '../types/database';
 import { ps, t } from '../i18n';
@@ -129,9 +129,23 @@ export default function DashboardPage() {
               key={p.id}
               tone="rose"
               icon={<TriangleAlert className="size-5" />}
-              text={`${p.name}: ${formatQty(p.stock_qty)} ${p.unit} left`}
-              action={t('Restock')}
-              onAction={() => navigate(`/stock?restock=${p.id}`)}
+              text={t('{name}: {qty} {unit} left', { name: p.name, qty: formatQty(p.stock_qty), unit: p.unit })}
+              note={p.ordered_at ? t('Ordered: {when}', { when: relativeDay(p.ordered_at) }) : undefined}
+              action={t('Order')}
+              onAction={() => navigate(`/more/reorder?item=${p.id}`)}
+              secondAction={t('Restock')}
+              onSecondAction={() => navigate(`/stock?restock=${p.id}`)}
+            />
+          ))}
+          {data.late_orders?.map((o) => (
+            <AlertRow
+              key={o.id}
+              tone="amber"
+              icon={<Truck className="size-5" />}
+              text={t('Order from {name} not received yet', { name: o.supplier_name })}
+              note={t('Ordered: {when}', { when: relativeDay(o.sent_at) })}
+              action={t('View')}
+              onAction={() => navigate(`/more/reorder?supplier=${o.supplier_id}`)}
             />
           ))}
           {(khata.past_due ?? 0) > 0 && (
@@ -146,7 +160,7 @@ export default function DashboardPage() {
           {features.creditLimits && khata.over_limit > 0 && (
             <AlertRow tone="rose" icon={<TriangleAlert className="size-5" />} text={t('{a} customer(s) over credit limit', { a: khata.over_limit })} action={t('View')} onAction={() => navigate('/khata?filter=over_limit')} />
           )}
-          {!data.low_stock.length && !pending && !conflicts.length && !data.pending_proofs && shop?.bank_name && (!features.creditLimits || khata.over_limit === 0) && !khata.past_due && (
+          {!data.low_stock.length && !pending && !conflicts.length && !data.pending_proofs && shop?.bank_name && (!features.creditLimits || khata.over_limit === 0) && !khata.past_due && !data.late_orders?.length && (
             <p className="rounded-md border border-dashed border-line p-4 text-center text-sm text-ink-muted">{t('All good. Nothing needs attention')}</p>
           )}
         </section>
@@ -192,21 +206,35 @@ function AlertRow({
   tone,
   icon,
   text,
+  note,
   action,
   onAction,
+  secondAction,
+  onSecondAction,
 }: {
   tone: 'rose' | 'amber' | 'primary';
   icon: React.ReactNode;
   text: string;
+  note?: string;
   action?: string;
   onAction?: () => void;
+  secondAction?: string;
+  onSecondAction?: () => void;
 }) {
   const bg = tone === 'rose' ? 'bg-rose-tint text-on-rose-tint' : tone === 'amber' ? 'bg-amber-tint text-on-amber-tint' : 'bg-primary-tint text-on-primary-tint';
   const btn = tone === 'rose' ? 'rose' : tone === 'amber' ? 'amber' : 'primary';
   return (
     <div className={`animate-rise-in flex min-h-16 items-center gap-3 rounded-md px-4 py-2 ${bg}`}>
       {icon}
-      <p className="flex-1 text-sm font-semibold">{text}</p>
+      <div className="min-w-0 flex-1 text-sm font-semibold">
+        <p>{text}</p>
+        {note && <p className="text-xs font-normal opacity-80">{note}</p>}
+        {secondAction && (
+          <button type="button" onClick={onSecondAction} className="mt-0.5 py-1 text-xs underline">
+            {secondAction}
+          </button>
+        )}
+      </div>
       {action && (
         <Button variant={btn} onClick={onAction} className="shrink-0">
           {action}

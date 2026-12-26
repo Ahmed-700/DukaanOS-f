@@ -29,6 +29,7 @@ const SuppliersPage = lazy(pages.suppliers);
 const SupplierLedgerPage = lazy(pages.supplier);
 const NewPurchasePage = lazy(pages.newPurchase);
 const ReportsPage = lazy(pages.reports);
+const ReorderPage = lazy(pages.reorder);
 const SetPasswordPage = lazy(() => import('./pages/SetPasswordPage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const PrivacyPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default: m.PrivacyPage })));
@@ -77,6 +78,7 @@ const router = createBrowserRouter([
               { path: 'more/suppliers', element: <SuppliersPage /> },
               { path: 'more/suppliers/:id', element: <SupplierLedgerPage /> },
               { path: 'more/purchases/new', element: <NewPurchasePage /> },
+              { path: 'more/reorder', element: <ReorderPage /> },
             ],
           },
           { path: 'more', element: <MorePage /> },

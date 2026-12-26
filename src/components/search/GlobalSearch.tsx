@@ -23,6 +23,7 @@ const PAGES: Array<{ label: string; to: string; words: string; perm?: Permission
   { label: t('Stock'), to: '/stock', words: 'stock items products inventory' },
   { label: t('Import items'), to: '/stock/import', words: 'import excel csv upload items', perm: 'stock.manage' },
   { label: t('Expenses'), to: '/more/expenses', words: 'expenses kharcha bills' },
+  { label: t('Order stock'), to: '/more/reorder', words: 'order reorder low stock supplier restock', perm: 'purchases.manage' },
   { label: t('Suppliers & purchases'), to: '/more/suppliers', words: 'suppliers purchases distributor buy', perm: 'purchases.manage' },
   { label: t('Reports & profit'), to: '/more/reports', words: 'reports profit sales best sellers margin', perm: 'dashboard.full' },
   { label: t('Day close'), to: '/more/close-day', words: 'day close cash drawer counted', perm: 'closing.manage' },

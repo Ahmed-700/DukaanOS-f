@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Eye, EyeOff, FileUp, Package, PackagePlus, ScanBarcode, Search, SlidersHorizontal } from 'lucide-react';
+import { Eye, EyeOff, FileUp, Package, PackagePlus, ScanBarcode, Search, SlidersHorizontal, Truck } from 'lucide-react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { BarcodeScannerSheet } from '../components/scan/BarcodeScannerSheet';
 import { ProductPhotoField, type PhotoChange } from '../components/upload/ProductPhotoField';
+import { SupplierSelect } from '../components/suppliers/SupplierSelect';
+import { relativeDay } from '../lib/dates';
 import { z } from 'zod';
 import { useElevation } from '../components/auth/PinLockModal';
 import { StockBadge } from '../components/pos/ProductQuickCard';
@@ -158,6 +160,14 @@ export default function StockPage() {
         />
       </div>
 
+      {can('purchases.manage') && filter !== 'all' && counts.low + counts.out > 0 && (
+        <Link to="/more/reorder" className="mb-3 block">
+          <Button block variant="cash" icon={<Truck className="size-5" />}>
+            {t('Order low items from suppliers')}
+          </Button>
+        </Link>
+      )}
+
       {base.isLoading ? (
         <SkeletonList rows={6} />
       ) : !list.length ? (
@@ -194,6 +204,7 @@ export default function StockPage() {
                   <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
                     <span className="num">{formatMoney(p.sale_price)}</span>
                     {p.category && <span>· {p.category}</span>}
+                    {p.ordered_at && <span className="font-semibold text-amber">· {t('Ordered: {when}', { when: relativeDay(p.ordered_at) })}</span>}
                     {showCost && (
                       <span className="num text-on-primary-tint">
                         {t('· cost')}{' '}{p.cost_price != null ? formatMoney(p.cost_price) : '—'}
@@ -230,6 +241,7 @@ const ProductSchema = z.object({
   category: z.string().max(40),
   barcode: z.string().regex(/^([A-Za-z0-9-]{3,32})?$/, '3–32 letters or digits'),
   unit: z.string().trim().min(1).max(12),
+  reorder_qty: z.string().regex(/^\d{0,8}(\.\d{1,2})?$/, t('Enter a quantity')),
 });
 
 function ProductSheet({
@@ -249,7 +261,9 @@ function ProductSheet({
   const toast = useToast();
   const isNew = product === 'new';
   const p = product && product !== 'new' ? product : null;
-  const [form, setForm] = useState<z.input<typeof ProductSchema>>({ name: '', sale_price: '', cost_price: '', stock_qty: '', low_stock_threshold: '5', category: '', barcode: '', unit: 'pc' });
+  const [form, setForm] = useState<z.input<typeof ProductSchema>>({ name: '', sale_price: '', cost_price: '', stock_qty: '', low_stock_threshold: '5', category: '', barcode: '', unit: 'pc', reorder_qty: '' });
+  const canSuppliers = useShop().can('purchases.manage');
+  const [supplierId, setSupplierId] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string> | null>(null);
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState<PhotoChange>({ kind: 'keep' });
@@ -267,7 +281,9 @@ function ProductSheet({
       category: p?.category ?? '',
       barcode: p?.barcode ?? (isNew ? initialBarcode : ''),
       unit: p?.unit ?? 'pc',
+      reorder_qty: p?.reorder_qty != null ? String(Number(p.reorder_qty)) : '',
     });
+    setSupplierId(p?.preferred_supplier_id ?? null);
   }, [product]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k: keyof typeof form, numeric = false) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -290,6 +306,10 @@ function ProductSheet({
       // Cost is only sent when it's visible (PIN-elevated); the server ignores it otherwise.
       if (isNew || costVisible) body.cost_price = form.cost_price || null;
       if (isNew) body.stock_qty = form.stock_qty || '0';
+      if (canSuppliers) {
+        body.preferred_supplier_id = supplierId;
+        body.reorder_qty = Number(form.reorder_qty) > 0 ? form.reorder_qty : null;
+      }
       const saved = await api<Product>(isNew ? '/products' : `/products/${p!.id}`, { method: isNew ? 'POST' : 'PATCH', body });
       const id = isNew ? saved.id : p!.id;
       // The photo goes up after the item is saved, so a slow upload never loses the item.
@@ -393,6 +413,16 @@ function ProductSheet({
             </div>
           </Field>
         </div>
+        {canSuppliers && !!product && (
+          <div className="grid grid-cols-[1.6fr_1fr] gap-3">
+            <Field label={t('Supplier')} hint={t('Optional')} htmlFor="p-supplier">
+              <SupplierSelect id="p-supplier" value={supplierId} onChange={setSupplierId} emptyLabel={t('Not set')} />
+            </Field>
+            <Field label={t('Usual order')} error={errors?.reorder_qty} htmlFor="p-reorder">
+              <Input id="p-reorder" mono inputMode="decimal" value={form.reorder_qty} onChange={set('reorder_qty', true)} placeholder={t('Auto')} />
+            </Field>
+          </div>
+        )}
         <button type="submit" className="hidden" />
       </form>
       <BarcodeScannerSheet

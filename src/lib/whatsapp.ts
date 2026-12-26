@@ -108,3 +108,29 @@ export function statementMessage(
   }
   return lines.join('\n');
 }
+
+const orderLines = (items: Array<{ name: string; unit: string; qty: string }>) =>
+  items.map((i, n) => `${n + 1}. ${i.name} × ${Number(i.qty)}${i.unit && i.unit !== 'pc' ? ` ${i.unit}` : ''}`);
+
+/** Stock order to a supplier. Names and quantities only: never costs or stock levels. */
+export function supplierOrderMessage(args: { shopName: string; supplierName: string; items: Array<{ name: string; unit: string; qty: string }> }) {
+  return [
+    t('Assalam o Alaikum {name},', { name: args.supplierName }),
+    t('Order from *{shop}*:', { shop: args.shopName }),
+    '',
+    ...orderLines(args.items),
+    '',
+    t('Please send it as soon as possible. Thank you!'),
+  ].join('\n');
+}
+
+export function supplierFollowUpMessage(args: { shopName: string; supplierName: string; sentOn: string; items: Array<{ name: string; unit: string; qty: string }> }) {
+  return [
+    t('Assalam o Alaikum {name},', { name: args.supplierName }),
+    t('We have not received our order of {date} at *{shop}* yet:', { date: args.sentOn, shop: args.shopName }),
+    '',
+    ...orderLines(args.items),
+    '',
+    t('When will it arrive? Thank you!'),
+  ].join('\n');
+}
